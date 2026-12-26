@@ -2,7 +2,7 @@
 
 App sencilla para apuntar gastos e ingresos. Sin anuncios y sin cuentas.
 
-- Lo que apuntas se guarda solo en tu dispositivo. Aquí no hay datos de nadie, solo la app.
+- Lo que apuntas se guarda en tu dispositivo. Si entras con Google, también en tu cuenta, cifrado: ni quien administra Tique puede leerlo. Aquí no hay datos de nadie, solo la app.
 - Funciona sin internet una vez abierta.
 - En iPhone: ábrela en Safari, añádela a la pantalla de inicio y úsala siempre desde su icono.
 

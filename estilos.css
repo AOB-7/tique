@@ -148,6 +148,9 @@ nav .punto{position:absolute;top:7px;right:12px;width:12px;height:12px;border-ra
 .poner ol{list-style:none;margin:20px 0;padding:0;display:grid;gap:10px;text-align:left}
 .poner li{display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:14px 16px;line-height:1.25}
 .poner li>i{flex:none;width:36px;height:36px;border-radius:18px;background:#cdbffa;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:19px}
+.bienvenida{display:grid;gap:10px;margin-top:28px}
+#hola{padding-top:18vh}
+.tema small{font-size:15px;color:var(--suave);overflow-wrap:anywhere}
 .enlace{height:48px;background:none;text-decoration:underline;font-weight:600;font-size:16px}
 @media(max-height:700px){.tique{height:92px;margin-top:4px}.tique>.cara,.dice{height:80px}#teclas{margin:4px 18px 8px}#teclas button{height:44px}#cats{gap:7px}#cats button{height:64px}.pie{padding-top:8px}.fila+.fila{margin-top:4px}nav{padding-top:4px}}
 @media(max-height:560px){.medio{display:block;overflow-y:auto}#cats{overflow:visible}}

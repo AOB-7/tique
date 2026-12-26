@@ -41,7 +41,7 @@ function leeImporte(t) {
 let ultimo = 0;
 const nuevoId = () => 'n' + (++ultimo) + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 const vacios = () => ({ cats: deInicio(), movs: [], fijos: [] });
-const K = { datos: 'tique-datos', previo: 'tique-previo', ajustes: 'tique-ajustes', roto: 'tique-roto' };
+const K = { datos: 'tique-datos', previo: 'tique-previo', ajustes: 'tique-ajustes', roto: 'tique-roto', base: 'tique-base' };
 const lee = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const escribe = (k, v) => { try { localStorage.setItem(k, v); return localStorage.getItem(k) === v; } catch { return false; } };
 
@@ -71,7 +71,7 @@ function revisa(d) {
 const abreTexto = (x) => { try { const o = JSON.parse(x); return o.app === 'tique' ? { ...o, datos: revisa(o.datos) } : null; } catch { return null; } };
 const enTexto = () => JSON.stringify({ app: 'tique', version: 1, guardado: new Date().toISOString(), datos });
 
-let datos = vacios(), sucio = false, ajustes = { inicio: '', copia: '', luego: '', cambios: false, dia: '' }, avisoInicial = '';
+let datos = vacios(), sucio = false, ajustes = { inicio: '', copia: '', luego: '', cambios: false, dia: '', uid: '', hola: false }, avisoInicial = '';
 const guardaAjustes = () => escribe(K.ajustes, JSON.stringify(ajustes));
 function carga() {
   try { Object.assign(ajustes, JSON.parse(lee(K.ajustes)) || {}); } catch { /* se quedan los de fábrica */ }
@@ -91,10 +91,12 @@ function carga() {
 function guarda() {
   if (!escribe(K.datos, enTexto())) return false;
   sucio = false; ajustes.cambios = true; ajustes.inicio ||= hoy(); guardaAjustes();
+  prontoSube();
   return true;
 }
 const diasDesde = (f) => Math.round((new Date(hoy() + 'T12:00') - new Date(f + 'T12:00')) / 864e5);
-const tocaCopia = () => ajustes.cambios && !!ajustes.inicio && (datos.movs.length + datos.fijos.length > 0) && diasDesde(ajustes.copia || ajustes.inicio) >= 14 && !(ajustes.luego && hoy() < ajustes.luego);
+const hayAlgo = () => datos.movs.length + datos.fijos.length > 0;
+const tocaCopia = () => nube.activa ? !nube.sesion() && hayAlgo() && !(ajustes.luego && hoy() < ajustes.luego) : ajustes.cambios && !!ajustes.inicio && (datos.movs.length + datos.fijos.length > 0) && diasDesde(ajustes.copia || ajustes.inicio) >= 14 && !(ajustes.luego && hoy() < ajustes.luego);
 
 /* ---------- Gastos fijos: cada uno guarda desde qué mes vale cada cambio ---------- */
 const version = (f, m) => f.v.filter((x) => x.desde <= m).pop();
@@ -186,7 +188,7 @@ function pintaMes() {
   const porCat = Object.values(gastos.reduce((o, t) => { (o[t.cat] ||= { id: t.cat, n: nombre(t.cat), col: color(t.cat), c: 0 }).c += t.c; return o; }, {})).sort((a, b) => b.c - a.c);
   const partes = porCat.length > 6 ? [...porCat.slice(0, 5), { id: 'resto', n: 'Las demás', col: RESTO, c: total(porCat.slice(5)) }] : porCat;
   const hayAntes = ano ? s.ano > primerMes().slice(0, 4) : s.mes > primerMes(), hayDespues = ano ? s.ano < actual.slice(0, 4) : s.mes < actual;
-  let h = `<div class="arriba"><div class="partes" role="group" aria-label="Qué ver"><button type="button" data-ver="mes" aria-pressed="${!ano}">Mes</button><button type="button" data-ver="ano" aria-pressed="${ano}">Año</button></div><button type="button" class="redondo" data-datos aria-label="Mis datos, copia y Excel"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a3 3 0 013-3h3l2 2h5a3 3 0 013 3v8a3 3 0 01-3 3H7a3 3 0 01-3-3z" fill="#cdbffa"/><path d="M12 10v6M9 13.500l3 3 3-3" fill="none" stroke="#43336b" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${tocaCopia() ? '<div class="caja recuerda"><p>¿Guardamos una copia? Así no pierdes nada si le pasa algo al móvil.</p><div class="fila"><button type="button" data-copia>Guardar copia</button><button type="button" data-luego>Ahora no</button></div></div>' : ''}
+  let h = `<div class="arriba"><div class="partes" role="group" aria-label="Qué ver"><button type="button" data-ver="mes" aria-pressed="${!ano}">Mes</button><button type="button" data-ver="ano" aria-pressed="${ano}">Año</button></div><button type="button" class="redondo" data-datos aria-label="Mis datos, copia y Excel"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a3 3 0 013-3h3l2 2h5a3 3 0 013 3v8a3 3 0 01-3 3H7a3 3 0 01-3-3z" fill="#cdbffa"/><path d="M12 10v6M9 13.500l3 3 3-3" fill="none" stroke="#43336b" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${tocaCopia() ? '<div class="caja recuerda">' + (nube.activa ? '<p>Entra con Google y no perderás nada, aunque cambies de móvil.</p><div class="fila"><button type="button" data-entrar>Entrar</button>' : '<p>¿Guardamos una copia? Así no pierdes nada si le pasa algo al móvil.</p><div class="fila"><button type="button" data-copia>Guardar copia</button>') + '<button type="button" data-luego>Ahora no</button></div></div>' : ''}
     <div class="mover"><button type="button" data-paso="-1" aria-label="${ano ? 'Año' : 'Mes'} anterior"${hayAntes ? '' : ' disabled'}>${flecha('M15 5l-7 7 7 7')}</button><h1>${ano ? s.ano : May(nomMes(s.mes))}${ano ? '' : `<small>${s.mes.slice(0, 4)}</small>`}</h1><button type="button" data-paso="1" aria-label="${ano ? 'Año' : 'Mes'} siguiente"${hayDespues ? '' : ' disabled'}>${flecha('M9 5l7 7-7 7')}</button></div>`;
   h += tot ? rueda(partes, tot) + '<p class="pista">Toca un color para ver cuánto es</p>' : `<p class="caja vacio">Aún no hay gastos aquí.<br>Cuando apuntes uno, saldrá el gráfico.</p>`;
   h += `<div class="caja total"><p>Has gastado<big>${eur(tot)}</big></p><p><span>Ha entrado</span><strong>${eur(total(ingresos))}</strong></p></div>`;
@@ -410,9 +412,10 @@ for (const h of ['hojaCat', 'hojaBorrar']) { $(h).querySelector('.cerrar').oncli
 
 /* ---------- Mi mes ---------- */
 $('mes').onclick = (e) => {
-  const d = (e.target.closest('[data-datos],[data-copia],[data-luego],[data-ver],[data-paso],[data-s],[data-mes],[data-i]') || {}).dataset;
+  const d = (e.target.closest('[data-datos],[data-entrar],[data-copia],[data-luego],[data-ver],[data-paso],[data-s],[data-mes],[data-i]') || {}).dataset;
   if (!d) return;
   if ('datos' in d) { pon({ vista: 'misdatos', aviso: '' }); $('misdatos').scrollTop = 0; }
+  else if ('entrar' in d) nube.entrar();
   else if ('copia' in d) sacaCopia();
   else if ('luego' in d) { const f = new Date(); f.setDate(f.getDate() + 7); ajustes.luego = iso(f); guardaAjustes(); pinta(); }
   else if (d.ver) pon({ ver: d.ver, sector: '', ano: s.mes.slice(0, 4) });
@@ -529,14 +532,23 @@ document.querySelector('nav').onclick = (e) => {
 const nVeces = () => [...new Set([...datos.movs.map((t) => mesDe(t.fecha)), ...mesesTodos()])].flatMap(delMes);
 const hace = (f) => { const d = diasDesde(f); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`; };
 const cuantos = (n) => n === 1 ? '1 apunte' : n + ' apuntes';
+const cajaArchivo = () => `<div class="caja tema"><h2>Copia de seguridad</h2><p>${ajustes.copia ? `La última, ${hace(ajustes.copia)}.` : 'Todavía no tienes ninguna.'} Es un archivo con todo. Guárdalo fuera del móvil, por ejemplo en iCloud Drive.</p>
+    <button type="button" class="fuerte" data-copia>Guardar una copia</button><button type="button" class="otro" data-recupera>Recuperar una copia</button></div>`;
+let nubeEstado = '';               // '', 'guardando', 'red', 'caducada', 'otro'
+function cajaCuenta() {
+  const c = nube.sesion();
+  if (!c) return `<div class="caja tema"><h2>Copia automática</h2><p>${nubeEstado === 'caducada' ? 'Tienes que volver a entrar para seguir guardando en tu cuenta.' : 'Entra una vez con Google y todo se guardará solo. Si cambias de móvil, entras y ahí está.'}</p><button type="button" class="fuerte" data-entrar>Entrar con Google</button></div>`;
+  const como = { guardando: 'Guardando…', red: 'Sin conexión. Se guardará solo cuando vuelva.', llave: 'No puedo abrir la copia de tu cuenta: la llave no es la misma. No he tocado nada.', otro: 'Ahora no se ha podido guardar en tu cuenta. Lo volveré a intentar.' }[nubeEstado] || 'Todo guardado en tu cuenta.';
+  return `<div class="caja tema"><h2>Copia automática</h2><p role="status">${como}<br><small>${esc(c.correo)}</small></p><button type="button" class="otro" data-salir>Salir de la cuenta</button></div>`;
+}
 function pintaDatos() {
   const n = nVeces().length;
   $('misdatos').innerHTML = `<div class="cabeza"><h1>Mis datos</h1><button type="button" class="fuerte" data-listo>Listo</button></div>
-    <p style="margin-inline:6px">Lo que apuntas se guarda solo en este dispositivo. Nadie más lo ve.</p>
+    <p style="margin-inline:6px">${nube.sesion() ? 'Lo que apuntas se guarda en este dispositivo y en tu cuenta. A tu cuenta llega cerrado con llave: solo lo ves tú.' : 'Lo que apuntas se guarda solo en este dispositivo. Nadie más lo ve.'}</p>
+    ${nube.activa ? cajaCuenta() : ''}
     <div class="caja tema"><h2>Excel</h2><p>${n ? `Un resumen por meses de cada año y la lista con ${n === 1 ? 'tu apunte' : `tus ${n} apuntes`}.` : 'Cuando apuntes algo, podrás sacarlo aquí.'}</p><button type="button" class="fuerte" data-excel${n ? '' : ' disabled'}>Sacar el Excel</button></div>
-    <div class="caja tema"><h2>Copia de seguridad</h2><p>${ajustes.copia ? `La última, ${hace(ajustes.copia)}.` : 'Todavía no tienes ninguna.'} Es un archivo con todo. Guárdalo fuera del móvil, por ejemplo en iCloud Drive.</p>
-    <button type="button" class="fuerte" data-copia>Guardar una copia</button><button type="button" class="otro" data-recupera>Recuperar una copia</button></div>
-    <p class="nota">Si borras la app del móvil, se borra lo apuntado. Guarda antes una copia.<br>Los archivos no llevan contraseña: mándalos solo a quien quieras.</p>
+    ${nube.activa ? '' : cajaArchivo()}
+    <p class="nota">${nube.sesion() ? 'El Excel no lleva contraseña: mándalo solo a quien quieras.' : 'Si borras la app del móvil, se borra lo apuntado.<br>Los archivos no llevan contraseña: mándalos solo a quien quieras.'}</p>
     <input type="file" id="archivo" accept=".json,application/json" hidden>`;
 }
 // En el móvil abre el menú de compartir; en el ordenador, descarga. Devuelve si ha salido.
@@ -564,6 +576,8 @@ $('misdatos').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if ('listo' in b.dataset) pon({ vista: 'mes', aviso: '' });
   else if ('excel' in b.dataset) sacaExcel();
+  else if ('entrar' in b.dataset) nube.entrar();
+  else if ('salir' in b.dataset) { nube.salir(); nubeEstado = ''; informa('Has salido. Lo apuntado sigue en este móvil.'); }
   else if ('copia' in b.dataset) sacaCopia();
   else if ('recupera' in b.dataset) $('archivo').click();
 };
@@ -585,6 +599,66 @@ $('hojaCopia').querySelector('form').onsubmit = (e) => {
   pon({ ...limpio(), mes: mesDe(hoy()), ver: 'mes', sector: '', aviso: 'Copia recuperada' });
 };
 
+/* ---------- Copia automática en la cuenta ---------- */
+const canon = (d) => JSON.stringify(revisa(d));
+const ocupado = () => !!coge || !!document.querySelector('dialog[open]');
+let relojNube = 0, subiendo = false, otraVez = false;
+function prontoSube(ms = 1200) { if (nube.sesion()) { clearTimeout(relojNube); relojNube = setTimeout(sincroniza, ms); } }
+function ponNube(e) { nubeEstado = e; if (s.vista === 'misdatos' && !ocupado()) pintaDatos(); }
+async function sincroniza() {
+  clearTimeout(relojNube);
+  const c = nube.sesion();
+  if (!c) return;
+  if (subiendo) { otraVez = true; return; }
+  subiendo = true; ponNube('guardando');
+  let fin = '';
+  try {
+    for (let i = 0; ; i++) {
+      const lejos = await nube.baja();
+      const suyo = lejos && abreTexto(lejos.texto);
+      if (lejos && !suyo) throw new Error('copia ilegible');      // nunca se pisa algo que no se entiende
+      if (nube.sesion()?.uid !== c.uid) break;
+      if (ocupado()) { otraVez = true; break; }                  // está cambiando algo: se espera
+      const base = lee(K.base), mio = canon(datos), sy = suyo && canon(suyo.datos);
+      let nuevo = mio;
+      if (sy && sy !== mio) {
+        if (base === null) nuevo = mio === canon(vacios()) ? sy : canon(fusiona(vacios(), datos, suyo.datos));
+        else nuevo = mio === base ? sy : sy === base ? mio : canon(fusiona(JSON.parse(base), datos, suyo.datos));
+      }
+      if (nuevo !== mio) {
+        datos = JSON.parse(nuevo); antes = null; s.aviso = '';
+        if (!escribe(K.datos, enTexto())) { carga(); throw new Error('sin sitio'); }
+        if (!datos.cats.some((x) => x.id === s.cat)) s.cat = '';
+        pinta();
+      }
+      try { if (nuevo !== sy) await nube.sube(JSON.stringify({ app: 'tique', version: 1, guardado: new Date().toISOString(), datos: JSON.parse(nuevo) }), lejos?.marca); } catch (e) {
+        if (e.tipo === 'cambio' && i < 4) continue;               // otro dispositivo ha guardado a la vez
+        throw e;
+      }
+      escribe(K.base, nuevo);
+      break;
+    }
+  } catch (e) {
+    fin = e.tipo || 'otro';
+    if (fin === 'caducada') { nube.salir(); ajustes.luego = ''; guardaAjustes(); }
+  }
+  subiendo = false; ponNube(fin);
+  $('punto').hidden = !tocaCopia();
+  if (otraVez) { otraVez = false; prontoSube(3000); } else if (fin === 'otro' || fin === 'cambio') prontoSube(60000);
+}
+async function vuelveDeGoogle() {
+  let v;
+  try { v = await nube.vuelta(); } catch (e) { informa(e.tipo === 'red' ? 'Sin conexión. Vuelve a intentarlo.' : e.tipo === 'permiso' ? 'Falta un permiso. Vuelve a entrar y marca la casilla de Google Drive: ahí va la llave de tu copia.' : 'No se ha podido entrar con Google. Vuelve a intentarlo.'); return; }
+  if (!v || v.cancelado) return;
+  if (ajustes.uid && ajustes.uid !== v.uid && canon(datos) !== canon(vacios())) { informa('En este móvil hay gastos de otra cuenta. Entra con la misma de antes.'); return; }
+  if (ajustes.uid !== v.uid) { try { localStorage.removeItem(K.base); } catch { /* no pasa nada */ } }
+  nube.guardaSesion(v);
+  ajustes.uid = v.uid; ajustes.hola = true; ajustes.luego = ''; guardaAjustes();
+  $('hola').hidden = true;
+  await sincroniza();
+  if (!nubeEstado) informa('Ya está. Todo se guarda solo en tu cuenta.');
+}
+
 /* ---------- Arranque ---------- */
 const enIcono = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -593,7 +667,9 @@ $('sinPoner').onclick = () => { $('poner').hidden = true; };
 // Si está abierta dos veces, la otra se entera; y al volver otro día se pone en la fecha buena
 addEventListener('storage', (e) => { if (e.key === K.datos || e.key === K.ajustes) { antes = null; carga(); pinta(); } });
 let diaVisto = hoy();
+addEventListener('online', () => prontoSube(500));
 document.addEventListener('visibilitychange', () => {
+  if (nube.sesion()) sincroniza();
   if (document.hidden || coge || document.querySelector('dialog[open]')) return;
   if (diaVisto !== hoy()) { diaVisto = hoy(); s.mes = mesDe(hoy()); s.ano = hoy().slice(0, 4); }
   if (s.vista !== 'apuntar') { pinta(); return; }
@@ -601,7 +677,19 @@ document.addEventListener('visibilitychange', () => {
 });
 carga();
 pinta();
+$('hola').hidden = !(nube.activa && !nube.sesion() && !ajustes.hola && !hayAlgo() && $('poner').hidden && !location.hash.includes('state='));
+$('hola').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('entrar' in b.dataset) nube.entrar();
+  else { $('hola').hidden = true; ajustes.hola = true; guardaAjustes(); }
+};
+if (nube.activa) { if (location.hash.includes('state=')) vuelveDeGoogle(); else sincroniza(); }
 if (avisoInicial) informa(avisoInicial);
 navigator.storage?.persist?.().catch(() => {});
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  // Si llega una versión nueva y no hay nada a medias, se pone sola
+  const habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !s.amt && !s.nota && !ocupado() && !subiendo && !location.hash) location.reload(); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 }

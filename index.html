@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Tique</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; form-action 'none'; base-uri 'none'">
 <meta name="description" content="Apunta tus gastos e ingresos en un momento.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#e6defb">
@@ -59,6 +59,12 @@
 <section id="mes" class="vista" hidden></section>
 <section id="fijos" class="vista" hidden></section>
 <section id="misdatos" class="vista" hidden></section>
+<section id="hola" class="poner" hidden>
+<img src="icono-192.png" alt="">
+<h1>¡Hola! Soy Tique</h1>
+<p>Entra una vez con Google y lo que apuntes se guardará solo. Si cambias de móvil, entras y ahí está todo.</p>
+<div class="bienvenida"><button type="button" class="fuerte" data-entrar>Entrar con Google</button><button type="button" class="enlace">Ahora no</button></div>
+</section>
 <section id="poner" class="poner" hidden>
 <img src="icono-192.png" alt="">
 <h1>Pon Tique en tu iPhone</h1>
@@ -109,6 +115,8 @@
 <button type="submit" class="fuerte" disabled></button>
 </form></dialog>
 <script src="excel.js"></script>
+<script src="config.js"></script>
+<script src="nube.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tique</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Apunta tus gastos e ingresos en un momento.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e6defb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tique">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<symbol id="c-super" viewBox="0 0 48 48"><path d="M14 20C14 4 34 4 34 20" fill="none" stroke="#3f9a72" stroke-width="4"/><circle cx="18" cy="18" r="7" fill="#f4846f"/><path d="M25 21l5-14 6 4-3 12z" fill="#ffb84d"/><path d="M5 21h38l-4 20a4 4 0 01-4 3H13a4 4 0 01-4-3z" fill="#57bd8d"/><path d="M17 27v11M24 27v11M31 27v11" stroke="#fff" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="c-domicilio" viewBox="0 0 48 48"><path d="M6 15C16 6 32 6 42 15L26 43a2 2 0 01-4 0z" fill="#ffc95c"/><path d="M4 14C15 3 33 3 44 14l-3 5C31 10 17 10 7 19z" fill="#d98a4b"/><circle cx="19" cy="22" r="4" fill="#ee6a5b"/><circle cx="29" cy="21" r="3.500" fill="#ee6a5b"/><circle cx="24" cy="32" r="3.500" fill="#ee6a5b"/></symbol>
+<symbol id="c-transporte" viewBox="0 0 48 48"><rect x="11" y="38" width="7" height="7" rx="2" fill="#4c5a86"/><rect x="30" y="38" width="7" height="7" rx="2" fill="#4c5a86"/><rect x="7" y="5" width="34" height="36" rx="8" fill="#5fa8e8"/><rect x="11" y="12" width="26" height="14" rx="4" fill="#e6f5ff"/><circle cx="15" cy="33" r="3" fill="#ffe08a"/><circle cx="33" cy="33" r="3" fill="#ffe08a"/></symbol>
+<symbol id="c-ocio" viewBox="0 0 48 48"><circle cx="16" cy="15" r="7" fill="#ffe39a"/><circle cx="25" cy="11" r="7" fill="#fff0c2"/><circle cx="33" cy="16" r="7" fill="#ffe39a"/><path d="M9 19h30l-4 23a3 3 0 01-3 2H16a3 3 0 01-3-2z" fill="#fff"/><path d="M9 19h7l2 25h-2a3 3 0 01-3-2zM21 19h6l-1 25h-4zM32 19h7l-4 23a3 3 0 01-3 2h-2z" fill="#f27d92"/></symbol>
+<symbol id="c-vivienda" viewBox="0 0 48 48"><path d="M10 22h28v18a3 3 0 01-3 3H13a3 3 0 01-3-3z" fill="#ffd3c7"/><path d="M5 23L22 7a3 3 0 014 0l17 16a2 2 0 01-1 3H6a2 2 0 01-1-3z" fill="#f4846f"/><path d="M20 43V32a4 4 0 018 0v11z" fill="#6f8fe0"/></symbol>
+<symbol id="c-suscrip" viewBox="0 0 48 48"><path d="M16 4l8 8 8-8" fill="none" stroke="#7a68c9" stroke-width="3.500" stroke-linecap="round"/><rect x="4" y="11" width="40" height="30" rx="8" fill="#9a88e6"/><rect x="9" y="16" width="30" height="20" rx="4" fill="#fff"/><path d="M21 20.500v11l9-5.500z" fill="#f27d92"/></symbol>
+<symbol id="c-restaurantes" viewBox="0 0 48 48"><circle cx="27" cy="25" r="17" fill="#fff"/><circle cx="27" cy="25" r="16" fill="#cfe3fb"/><circle cx="27" cy="25" r="9.500" fill="#fff"/><path d="M4 7v9a4 4 0 008 0V7M8 7v35" fill="none" stroke="#6f8fe0" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="c-salud" viewBox="0 0 48 48"><path d="M24 43C8 32 4 25 4 17A10.500 10.500 0 0124 12a10.500 10.500 0 0120 5c0 8-4 15-20 26z" fill="#f58ba0"/><path d="M24 17v15M16.500 24.500h15" stroke="#fff" stroke-width="5" stroke-linecap="round"/></symbol>
+<symbol id="c-ropa" viewBox="0 0 48 48"><path d="M17 7L4 14l5 11 5-2v19a2 2 0 002 2h16a2 2 0 002-2V23l5 2 5-11-13-7c-2 6-12 6-14 0z" fill="#5fa8e8"/><path d="M14 30h20v6H14z" fill="#cfe8ff"/></symbol>
+<symbol id="c-regalos" viewBox="0 0 48 48"><path d="M24 15C10 14 13 2 19 5c4 2 5 10 5 10s1-8 5-10c6-3 9 9-5 10z" fill="#f4846f"/><rect x="4" y="14" width="40" height="11" rx="3" fill="#ffc95c"/><path d="M7 25h34v16a3 3 0 01-3 3H10a3 3 0 01-3-3z" fill="#ffdc8f"/><path d="M20 14h8v30h-8z" fill="#f4846f"/></symbol>
+<symbol id="c-mascotas" viewBox="0 0 48 48"><ellipse cx="9" cy="23" rx="5" ry="6.500" fill="#d99a5c"/><ellipse cx="39" cy="23" rx="5" ry="6.500" fill="#d99a5c"/><ellipse cx="18" cy="12" rx="5" ry="7" fill="#d99a5c"/><ellipse cx="30" cy="12" rx="5" ry="7" fill="#d99a5c"/><path d="M24 22c8 0 14 9 13 15-1 7-8 6-13 5-5 1-12 2-13-5-1-6 5-15 13-15z" fill="#c4824a"/></symbol>
+<symbol id="c-viajes" viewBox="0 0 48 48"><path d="M17 13V8a3 3 0 013-3h8a3 3 0 013 3v5" fill="none" stroke="#2f8a72" stroke-width="3.500"/><rect x="5" y="12" width="38" height="29" rx="6" fill="#4fb8a0"/><path d="M13 12h5v29h-5zM30 12h5v29h-5z" fill="#bfeadd"/></symbol>
+<symbol id="c-otros" viewBox="0 0 48 48"><path d="M6 17h36v22a4 4 0 01-4 4H10a4 4 0 01-4-4z" fill="#e0ab72"/><path d="M10 7h28l5 10H5z" fill="#f2c892"/><path d="M20 7h8l1 18-5-3-5 3z" fill="#fff"/></symbol>
+<symbol id="c-nomina" viewBox="0 0 48 48"><rect x="3" y="12" width="42" height="26" rx="6" fill="#57bd8d"/><rect x="7" y="16" width="34" height="18" rx="4" fill="#d5f3e3"/><circle cx="20" cy="23" r="1.800" fill="#2c6e50"/><circle cx="28" cy="23" r="1.800" fill="#2c6e50"/><path d="M19 27q5 5 10 0" fill="none" stroke="#2c6e50" stroke-width="2.200" stroke-linecap="round"/></symbol>
+<symbol id="c-extras" viewBox="0 0 48 48"><path d="M24 4l5.500 11.500L42 17l-9 9 2.500 13L24 33l-11.500 6L15 26l-9-9 12.500-1.500z" fill="#ffc95c" stroke="#ffc95c" stroke-width="4" stroke-linejoin="round"/><circle cx="19" cy="21" r="2" fill="#6b4a12"/><circle cx="29" cy="21" r="2" fill="#6b4a12"/><path d="M20 26q4 4 8 0" fill="none" stroke="#6b4a12" stroke-width="2.200" stroke-linecap="round"/></symbol>
+<symbol id="c-otrosing" viewBox="0 0 48 48"><path d="M6 17h36v22a4 4 0 01-4 4H10a4 4 0 01-4-4z" fill="#e0ab72"/><path d="M10 7h28l5 10H5z" fill="#f2c892"/><path d="M20 7h8l1 18-5-3-5 3z" fill="#fff"/></symbol>
+<symbol id="c-cafe" viewBox="0 0 48 48"><path d="M35 20h3a6 6 0 010 13h-4" fill="none" stroke="#c98a5a" stroke-width="4"/><path d="M8 16h28v15a10 10 0 01-10 10h-8A10 10 0 018 31z" fill="#e6a878"/><path d="M8 16h28v5H8z" fill="#8c5a3c"/><path d="M17 5q-3 3 0 6M27 5q-3 3 0 6" fill="none" stroke="#b9a7d8" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="c-luz" viewBox="0 0 48 48"><path d="M24 4a14 14 0 00-8 25.500V34h16v-4.500A14 14 0 0024 4z" fill="#ffd45e"/><path d="M17 36h14v3a5 5 0 01-5 5h-4a5 5 0 01-5-5z" fill="#8d9ac4"/><path d="M20 20l4 4 4-4M24 24v9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="c-coche" viewBox="0 0 48 48"><rect x="8" y="34" width="8" height="8" rx="3" fill="#4c5a86"/><rect x="32" y="34" width="8" height="8" rx="3" fill="#4c5a86"/><path d="M12 11h24l5 12H7z" fill="#cfe8ff"/><path d="M12 8h24a3 3 0 013 2l5 13v13a2 2 0 01-2 2H6a2 2 0 01-2-2V23L9 10a3 3 0 013-2zm2 5l-4 9h28l-4-9z" fill="#ee6a5b"/><circle cx="12" cy="29" r="3" fill="#ffe08a"/><circle cx="36" cy="29" r="3" fill="#ffe08a"/></symbol>
+<symbol id="c-movil" viewBox="0 0 48 48"><rect x="12" y="3" width="24" height="42" rx="6" fill="#6f8fe0"/><rect x="16" y="9" width="16" height="26" rx="2" fill="#e6f0ff"/><circle cx="24" cy="40" r="2" fill="#fff"/></symbol>
+<symbol id="c-libro" viewBox="0 0 48 48"><path d="M24 12C18 7 10 7 4 9v30c6-2 14-2 20 3 6-5 14-5 20-3V9c-6-2-14-2-20 3z" fill="#7cc0a8"/><path d="M24 12v30M10 17q5-1 9 2M10 25q5-1 9 2M38 17q-5-1-9 2M38 25q-5-1-9 2" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></symbol>
+<symbol id="c-deporte" viewBox="0 0 48 48"><path d="M14 24h20" stroke="#8d9ac4" stroke-width="5"/><rect x="9" y="11" width="8" height="26" rx="4" fill="#f27d92"/><rect x="31" y="11" width="8" height="26" rx="4" fill="#f27d92"/><rect x="3" y="17" width="6" height="14" rx="3" fill="#f7a9b7"/><rect x="39" y="17" width="6" height="14" rx="3" fill="#f7a9b7"/></symbol>
+<symbol id="c-belleza" viewBox="0 0 48 48"><path d="M14 5l14 25M34 5L20 30" stroke="#8d9ac4" stroke-width="4.500" stroke-linecap="round"/><circle cx="15" cy="36" r="6" fill="none" stroke="#e58aa8" stroke-width="4.500"/><circle cx="33" cy="36" r="6" fill="none" stroke="#e58aa8" stroke-width="4.500"/></symbol>
+<symbol id="c-bebe" viewBox="0 0 48 48"><rect x="19" y="3" width="10" height="7" rx="3.500" fill="#f4a56f"/><rect x="13" y="10" width="22" height="7" rx="3" fill="#8fb8f0"/><path d="M14 17h20v22a6 6 0 01-6 6h-8a6 6 0 01-6-6z" fill="#dbe9fd"/><path d="M14 28h20v11a6 6 0 01-6 6h-8a6 6 0 01-6-6z" fill="#fff0c2"/><path d="M28 23h6M28 30h6M28 37h6" stroke="#8fb8f0" stroke-width="2.500"/></symbol>
+<symbol id="c-hucha" viewBox="0 0 48 48"><path d="M13 36h6v7h-6zM29 36h6v7h-6z" fill="#e58aa8"/><path d="M33 13l7-5v9z" fill="#e58aa8"/><ellipse cx="24" cy="26" rx="18" ry="14" fill="#f7a9b7"/><rect x="38" y="21" width="7" height="10" rx="3" fill="#e58aa8"/><path d="M18 17h9" stroke="#a8506e" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="22" r="2" fill="#6b3a4e"/></symbol>
+</svg>
+<div id="app">
+<section id="apuntar">
+<div class="tique"><svg viewBox="0 0 354 104" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0H344Q354 0 354 10V90L342.2 100L330.4 90L318.6 100L306.8 90L295.0 100L283.2 90L271.4 100L259.6 90L247.8 100L236.0 90L224.2 100L212.4 90L200.6 100L188.8 90L177.0 100L165.2 90L153.4 100L141.6 90L129.8 100L118.0 90L106.2 100L94.4 90L82.6 100L70.8 90L59.0 100L47.2 90L35.4 100L23.6 90L11.8 100L0.0 90V10Q0 0 10 0Z" transform="translate(0 4)" fill="#cbbdf3"></path><path d="M10 0H344Q354 0 354 10V90L342.2 100L330.4 90L318.6 100L306.8 90L295.0 100L283.2 90L271.4 100L259.6 90L247.8 100L236.0 90L224.2 100L212.4 90L200.6 100L188.8 90L177.0 100L165.2 90L153.4 100L141.6 90L129.8 100L118.0 90L106.2 100L94.4 90L82.6 100L70.8 90L59.0 100L47.2 90L35.4 100L23.6 90L11.8 100L0.0 90V10Q0 0 10 0Z" fill="#fff"></path></svg>
+<svg class="cara" viewBox="0 0 98 90" aria-hidden="true"><g id="ojos" fill="#43336b"><circle cx="34" cy="40" r="5.5"/><circle cx="66" cy="40" r="5.5"/></g><g id="contento" fill="none" stroke="#43336b" stroke-width="4" stroke-linecap="round"><path d="M27 42q7-10 14 0M59 42q7-10 14 0"/></g><path d="M40 49q10 12 20 0" fill="none" stroke="#43336b" stroke-width="4" stroke-linecap="round"/><ellipse cx="24" cy="52" rx="7" ry="4.5" fill="#ffc9d3"/><ellipse cx="76" cy="52" rx="7" ry="4.5" fill="#ffc9d3"/></svg>
+<div class="dice"><div><div class="pregunta"><h1 id="titulo" role="status">¿Cuánto ha sido?</h1><button type="button" id="tipo" aria-pressed="false">Ingreso</button></div><div id="importe">0 €</div></div><button type="button" id="deshacer">Deshacer</button></div></div>
+<div class="medio"><div id="teclas" class="rejilla"></div><div id="cats" class="rejilla"></div></div>
+<div class="pie"><div class="fila cada" id="cada" hidden><div class="partes" role="group" aria-label="Cada cuánto se repite"><button type="button" data-cada="1">Cada mes</button><button type="button" data-cada="3">3 meses</button><button type="button" data-cada="12">Cada año</button></div></div><div class="fila"><input id="comentario" type="text" aria-label="Comentario opcional" placeholder="&quot;Comentario opcional&quot;" maxlength="60" autocomplete="off" enterkeyhint="done"><label class="fecha"><span id="cuando">Hoy</span><input id="fecha" type="date" aria-label="Fecha"></label></div>
+<div class="fila"><button type="button" id="repite" role="switch" aria-checked="false"><i></i>Se repite</button><button type="button" id="aceptar" class="fuerte">Aceptar</button></div></div>
+</section>
+<section id="categorias" class="vista" hidden></section>
+<section id="mes" class="vista" hidden></section>
+<section id="fijos" class="vista" hidden></section>
+<section id="misdatos" class="vista" hidden></section>
+<section id="poner" class="poner" hidden>
+<img src="icono-192.png" alt="">
+<h1>Pon Tique en tu iPhone</h1>
+<p>Son cuatro toques. Después, ábrela siempre desde su icono: ahí es donde se guarda todo.</p>
+<ol><li><i>1</i><span>Toca compartir <svg class="linea" style="vertical-align:-5px" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H6v11h12V10h-2M12 15V3M8 6.500L12 3l4 3.500"/></svg>. Si no lo ves, toca antes los tres puntos.</span></li><li><i>2</i><span>Baja y toca <b>Añadir a pantalla de inicio</b>.</span></li><li><i>3</i><span>Deja activado <b>Abrir como app web</b> y toca <b>Añadir</b>.</span></li><li><i>4</i><span>Abre Tique desde su icono. ¡Listo!</span></li></ol>
+<button type="button" class="enlace" id="sinPoner">Solo quiero mirarla</button>
+<p class="nota">Lo que apuntes aquí no pasará al icono.</p>
+</section>
+<div id="aviso" role="status" hidden><span></span><button type="button">Deshacer</button></div>
+<nav class="rejilla">
+<button type="button" data-ir="apuntar"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Apuntar</button>
+<button type="button" data-ir="mes"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 108 8h-8z"/></svg>Mi mes<span class="punto" id="punto" hidden></span></button>
+<button type="button" data-ir="fijos"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0112-4l2 2M19 13a7 7 0 01-12 4l-2-2M19 5v4h-4M5 19v-4h4"/></svg>Fijos</button>
+</nav>
+</div>
+<dialog id="hojaCopia" aria-labelledby="hpTitulo"><form method="dialog" novalidate>
+<div class="fila"><h2 id="hpTitulo" tabindex="-1">¿Recuperar esta copia?</h2><button type="button" class="cerrar" aria-label="Cerrar"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<p id="hpTexto"></p>
+<button type="submit" class="fuerte">Recuperarla</button>
+</form></dialog>
+<dialog id="hoja" aria-labelledby="hojaTitulo"><form method="dialog" novalidate>
+<div class="fila"><h2 id="hojaTitulo"></h2><button type="button" class="cerrar" aria-label="Cerrar"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<label class="grande"><input id="hImporte" type="text" inputmode="decimal" autocomplete="off" aria-label="Importe en euros"><span>€</span></label>
+<p id="error" role="alert" hidden>Escribe un importe, por ejemplo 12,50</p>
+<div id="hDesde"><p class="ayuda" style="margin:0 0 6px 6px">El cambio vale desde</p><div class="partes"><button type="button" data-desde="0"></button><button type="button" data-desde="1"></button></div></div>
+<label class="campo">Comentario<input id="hNota" type="text" maxlength="60" autocomplete="off" placeholder="Opcional"></label>
+<label class="campo">Categoría<select id="hCat"></select></label>
+<label class="campo" id="hCadaCampo">Se repite<select id="hCada"><option value="1">Cada mes</option><option value="3">Cada tres meses</option><option value="12">Cada año</option></select></label>
+<label class="campo" id="hMesCampo">Mes<select id="hMes"></select></label>
+<label class="campo" id="hDiaCampo">Día del mes<select id="hDia"></select></label>
+<label class="campo" id="hFechaCampo">Fecha<input id="hFecha" type="date"></label>
+<p class="ayuda" id="hAyuda"></p>
+<button type="submit" class="fuerte">Guardar</button>
+<button type="button" class="eliminar"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span></span></button>
+</form></dialog>
+<dialog id="hojaCat" aria-labelledby="hcTitulo"><form method="dialog" novalidate>
+<div class="fila"><h2 id="hcTitulo" tabindex="-1"></h2><button type="button" class="cerrar" aria-label="Cerrar"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<label class="campo">Nombre<input id="hcNombre" type="text" maxlength="14" autocomplete="off" enterkeyhint="done"></label>
+<p id="hcError" class="error" role="alert" hidden></p>
+<div id="hcDibujos" role="group" aria-label="Dibujo"></div>
+<div class="fila" id="hcMover"><button type="button" class="otro" data-mueve="-1">Mover antes</button><button type="button" class="otro" data-mueve="1">Mover después</button></div>
+<button type="submit" class="fuerte">Guardar</button>
+</form></dialog>
+<dialog id="hojaBorrar" aria-labelledby="hbTitulo"><form method="dialog" novalidate>
+<div class="fila"><h2 id="hbTitulo" tabindex="-1"></h2><button type="button" class="cerrar" aria-label="Cerrar"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<p class="ayuda" id="hbTexto"></p>
+<div id="hbCats" class="rejilla"></div>
+<button type="submit" class="fuerte" disabled></button>
+</form></dialog>
+<script src="excel.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

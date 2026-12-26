@@ -51,7 +51,7 @@ const nube = (() => {
     if (!drive || (v.has('scope') && !v.get('scope').split(' ').includes(PERMISO))) throw new Fallo('permiso');
     const manda = (extra) => pide('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=' + NUBE.apiKey, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ postBody: new URLSearchParams({ id_token: ficha, providerId: 'google.com', ...extra }).toString(), requestUri: casa(), returnSecureToken: true })
+      body: JSON.stringify({ postBody: new URLSearchParams({ id_token: ficha, providerId: 'google.com', ...extra }).toString(), requestUri: 'http://localhost', returnSecureToken: true })
     });
     let r = await manda({ nonce: e.crudo });
     if (!r.ok && /NONCE/.test(r.d.error?.message || '')) r = await manda({});

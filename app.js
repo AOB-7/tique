@@ -80,6 +80,7 @@ function carga() {
   const bien = abreTexto(crudo);
   if (bien) {
     datos = bien.datos;
+    if (hayAlgo() && !ajustes.elegidas) { ajustes.elegidas = true; guardaAjustes(); }   // ya la usaba: no se le pregunta nunca a mitad
     if (ajustes.dia !== hoy() && escribe(K.previo, crudo)) { ajustes.dia = hoy(); guardaAjustes(); }   // copia interna del día anterior
     return;
   }
@@ -93,7 +94,7 @@ function guarda() {
     try { localStorage.removeItem(K.previo); } catch { /* nada que soltar */ }   // no cabe: la copia de ayer deja sitio a lo de hoy
     if (!escribe(K.datos, enTexto())) return false;
   }
-  sucio = false; ajustes.cambios = true; ajustes.inicio ||= hoy(); guardaAjustes();
+  sucio = false; ajustes.cambios = true; if (hayAlgo()) ajustes.elegidas = true; ajustes.inicio ||= hoy(); guardaAjustes();
   prontoSube();
   return true;
 }
@@ -697,6 +698,7 @@ async function sincroniza() {
         datos = JSON.parse(nuevo); antes = null; s.aviso = '';
         if (!escribe(K.datos, enTexto())) { carga(); throw new Error('sin sitio'); }
         if (!datos.cats.some((x) => x.id === s.cat)) s.cat = '';
+        if (hayAlgo() && !ajustes.elegidas) { ajustes.elegidas = true; guardaAjustes(); }
         if (!debeElegir() && !anadiendo && !$('elige').hidden) { $('elige').hidden = true; informa('He encontrado tu copia. Ya lo tienes todo.'); }
         pinta();
       }
@@ -713,7 +715,7 @@ async function sincroniza() {
     if (fin === 'caducada') { nube.salir(); ajustes.luego = ''; guardaAjustes(); }
   }
   subiendo = false; ponNube(fin);
-  $('espera').hidden = true; muestraElige();
+  acabaEntrada();
   $('punto').hidden = !tocaCopia();
   if (otraVez) { otraVez = false; prontoSube(3000); } else if (fin === 'otro' || fin === 'cambio') prontoSube(60000);
 }
@@ -724,17 +726,19 @@ async function vuelveDeGoogle() {
   try { v = await nube.vuelta(); } catch (e) { {
     $('espera').hidden = true;
     if (borraba) { informa(e.tipo === 'cuenta' ? 'Esa no es la cuenta de este móvil. No he borrado nada.' : 'No se ha podido borrar todo. Vuelve a intentarlo.'); return; }
-    informa({
+    const texto = {
       red: nube.aMedias() ? 'Sin conexión. Toca «Terminar» cuando vuelva.' : 'Sin conexión. Vuelve a intentarlo.',
       permiso: 'Falta un sí para guardar tu copia. Toca «Terminar».',
       cuenta: 'Has elegido dos cuentas distintas. Toca «Terminar» y elige la misma.',
       apagado: 'Falta un ajuste de Tique en Google. No es cosa tuya.'
-    }[e.tipo] || 'No se ha podido entrar con Google. Vuelve a intentarlo.');
-    if (nube.aMedias()) pon({ vista: 'misdatos' }); else muestraElige();
+    }[e.tipo] || 'No se ha podido entrar con Google. Vuelve a intentarlo.';
+    if (otraVezHola(texto.replaceAll('«Terminar»', '«Conectar con Google»'))) return;
+    informa(texto);
+    if (nube.aMedias()) pon({ vista: 'misdatos' });
   }; return; }
   if (v?.borrado) { limpiaMovil(); return; }
   if (v?.sigue) return;              // va a la segunda pregunta
-  if (!v || v.cancelado) { $('espera').hidden = true; muestraElige(); return; }
+  if (!v || v.cancelado) { $('espera').hidden = true; otraVezHola(''); return; }
   if (ajustes.uid && ajustes.uid !== v.uid && hayAlgo()) { $('espera').hidden = true; informa('En este móvil hay gastos de otra cuenta. Entra con la misma de antes.'); return; }
   if (ajustes.uid !== v.uid) { try { localStorage.removeItem(K.base); } catch { /* no pasa nada */ } }
   nube.guardaSesion(v);
@@ -742,14 +746,22 @@ async function vuelveDeGoogle() {
   $('hola').hidden = true;
   esperaCopia();
   await sincroniza();                // «Un segundo…» sigue puesto hasta saber si la cuenta ya trae algo
-  $('espera').hidden = true;
+  acabaEntrada();
   if (!nubeEstado) informa('Ya está. Todo se guarda solo en tu cuenta.');
 }
 
 /* ---------- Elegir categorías la primera vez ---------- */
 const debeElegir = () => !ajustes.elegidas && !hayAlgo() && canon(datos) === canon(vacios());
 // mientras se mira si la cuenta ya trae algo; con muy mala conexión no se espera para siempre
-function esperaCopia() { $('espera').hidden = false; setTimeout(() => { if (!$('espera').hidden) { $('espera').hidden = true; muestraElige(); } }, 8000); }
+let entrando = false;              // solo al entrar se puede preguntar por las categorías; después, nunca
+function esperaCopia() { entrando = true; $('espera').hidden = false; setTimeout(acabaEntrada, 8000); }
+function acabaEntrada() { if (!entrando) return; entrando = false; $('espera').hidden = true; muestraElige(); }
+// Si Google falla o se cancela y aún no ha empezado, se vuelve a la bienvenida con la explicación
+function otraVezHola(texto) {
+  if (ajustes.hola || hayAlgo()) return false;
+  $('holaAviso').textContent = texto; $('holaAviso').hidden = !texto; $('hola').hidden = false; $('hola').scrollTop = 0;
+  return true;
+}
 let elegidas = new Set(MARCADAS), anadiendo = false;   // anadiendo: abierta desde «Editar», solo enseña las que aún no tienes
 function pintaElige() {
   $('eligeTitulo').textContent = anadiendo ? '¿Cuáles quieres añadir?' : '¿Qué categorías encajan más contigo?';

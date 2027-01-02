@@ -1,6 +1,6 @@
 'use strict';
 /* Guarda la app en el móvil para que abra sin internet. Al cambiar algo, subir el número. */
-const VERSION = 'tique-7';
+const VERSION = 'tique-8';
 const ARCHIVOS = ['./', 'estilos.css', 'app.js', 'config.js', 'categorias.js', 'privacidad.html', 'nube.js', 'excel.js', 'baloo2.woff2', 'manifest.webmanifest', 'icono-180.png', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));

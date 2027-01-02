@@ -29,10 +29,10 @@ svg{flex:none}
 #importe{font-size:44px;line-height:1.05;font-weight:700;white-space:nowrap}
 #deshacer{flex:none;height:46px;padding:0 14px;border-radius:23px;background:var(--melo);font-size:16px}
 .medio{flex:1;min-height:0;display:flex;flex-direction:column}
-#teclas{flex:none;margin:8px 18px 10px;background:#fff;border-radius:26px;padding:4px}
+#teclas{margin:4px -6px 2px}
 #teclas button{height:46px;border-radius:20px;background:none;font-size:28px;font-weight:600;line-height:1}
 #teclas button:active{background:var(--claro)}
-#cats{flex:1;min-height:0;overflow-y:auto;gap:8px;padding:0 18px 10px;align-content:start;scrollbar-width:none}
+#cats{flex:1;min-height:0;overflow-y:auto;gap:8px;padding:10px 18px;align-content:start;scrollbar-width:none}
 #cats button,.tarjeta,#hbCats button{position:relative;height:71px;padding:0;border-radius:22px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;line-height:1.2}
 #cats button[aria-pressed=true],#hbCats button[aria-pressed=true]{background:#cdbffa}
 .ok{position:absolute;top:6px;right:6px;display:none}
@@ -148,11 +148,21 @@ nav .punto{position:absolute;top:7px;right:12px;width:12px;height:12px;border-ra
 .poner ol{list-style:none;margin:20px 0;padding:0;display:grid;gap:10px;text-align:left}
 .poner li{display:flex;align-items:center;gap:14px;background:#fff;border-radius:24px;padding:14px 16px;line-height:1.25}
 .poner li>i{flex:none;width:36px;height:36px;border-radius:18px;background:#cdbffa;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:19px}
+#elige{padding-bottom:0}
+#elige h1{outline:none}
+#elige h2{font-size:18px;text-align:left;margin:20px 0 8px 6px}
+#elige .rejilla{gap:8px}
+#elige .tarjeta{height:88px;padding:0 4px!important;cursor:pointer;font-weight:600;touch-action:manipulation}
+#elige .tarjeta[aria-pressed=true]{background:#cdbffa}
+#elige .abajo{position:sticky;bottom:0;margin:18px -22px 0;padding:12px 22px max(16px,env(safe-area-inset-bottom));background:#fff;border-radius:26px 26px 0 0}
+.abajo .fuerte{width:100%}
 .bienvenida{display:grid;gap:10px;margin-top:28px}
-#hola{padding-top:18vh}
+#hola,#espera{padding-top:18vh}
+#hola .nota{margin-top:14px}
 .tema small{font-size:15px;color:var(--suave);overflow-wrap:anywhere}
 .enlace{height:48px;background:none;text-decoration:underline;font-weight:600;font-size:16px}
-@media(max-height:700px){.tique{height:92px;margin-top:4px}.tique>.cara,.dice{height:80px}#teclas{margin:4px 18px 8px}#teclas button{height:44px}#cats{gap:7px}#cats button{height:64px}.pie{padding-top:8px}.fila+.fila{margin-top:4px}nav{padding-top:4px}}
+@media(max-height:700px){.tique{height:92px;margin-top:4px}.tique>.cara,.dice{height:80px}#teclas{margin:2px -6px 0}#teclas button{height:44px}#cats{gap:7px}#cats button{height:64px}.pie{padding-top:8px}.fila+.fila{margin-top:4px}nav{padding-top:4px}}
 @media(max-height:560px){.medio{display:block;overflow-y:auto}#cats{overflow:visible}}
 @media(min-width:600px) and (min-height:760px){body{display:grid;place-items:center;background:#d3c7f5}#app{width:390px;height:min(844px,96vh);margin:0;border-radius:40px;box-shadow:0 18px 50px #43336b40}dialog{max-width:390px;margin:auto;border-radius:30px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:350px){#cats button,#elige .tarjeta{font-size:13px}}

@@ -11,7 +11,7 @@ const cat = (c) => datos.cats.find((x) => x.id === c) || { id: c, n: 'Otros', co
 const nombre = (c) => cat(c).n, color = (c) => cat(c).col, esIngreso = (c) => cat(c).ing;
 const catsDe = (ing) => datos.cats.filter((c) => c.ing === ing);
 const esBase = (c) => c === 'otros' || c === 'otrosing';   // aquí va lo que se apunta sin categoría
-const DIBUJOS = ['super', 'domicilio', 'restaurantes', 'cafe', 'vivienda', 'luz', 'transporte', 'coche', 'viajes', 'suscrip', 'movil', 'ocio', 'libro', 'deporte', 'salud', 'belleza', 'ropa', 'bebe', 'mascotas', 'regalos', 'nomina', 'hucha', 'extras', 'otros'];
+const DIBUJOS = ['super', 'domicilio', 'restaurantes', 'cafe', 'vivienda', 'luz', 'transporte', 'coche', 'viajes', 'suscrip', 'movil', 'ocio', 'libro', 'deporte', 'salud', 'belleza', 'ropa', 'bebe', 'mascotas', 'regalos', 'nomina', 'hucha', 'gasolina', 'copas', 'muebles', 'limpieza', 'plantas', 'farmacia', 'juegos', 'tecno', 'estudios', 'seguros', 'impuestos', 'extras', 'otros'];
 const COLORES = ['#c65a1e', '#2d7fb8', '#a33a8c', '#4c8b2b', '#b04a4a', '#5661c9', '#9a7a12', '#2a8c8c'];
 const RESTO = '#b9b2cf';
 
@@ -42,8 +42,9 @@ let ultimo = 0;
 const nuevoId = () => 'n' + (++ultimo) + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 const vacios = () => ({ cats: deInicio(), movs: [], fijos: [] });
 const K = { datos: 'tique-datos', previo: 'tique-previo', ajustes: 'tique-ajustes', roto: 'tique-roto', base: 'tique-base' };
-const lee = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const escribe = (k, v) => { try { localStorage.setItem(k, v); return localStorage.getItem(k) === v; } catch { return false; } };
+const PRUEBA = new URLSearchParams(location.search).has('prueba'), papel = {};   // ?prueba: para enseñarla; empieza de cero y no guarda nada
+const lee = (k) => { if (PRUEBA) return papel[k] ?? null; try { return localStorage.getItem(k); } catch { return null; } };
+const escribe = (k, v) => { if (PRUEBA) { papel[k] = v; return true; } try { localStorage.setItem(k, v); return localStorage.getItem(k) === v; } catch { return false; } };
 
 // Revisa unos datos venidos de fuera y devuelve una copia limpia. Si algo no cuadra, falla.
 function revisa(d) {
@@ -71,7 +72,7 @@ function revisa(d) {
 const abreTexto = (x) => { try { const o = JSON.parse(x); return o.app === 'tique' ? { ...o, datos: revisa(o.datos) } : null; } catch { return null; } };
 const enTexto = () => JSON.stringify({ app: 'tique', version: 1, guardado: new Date().toISOString(), datos });
 
-let datos = vacios(), sucio = false, ajustes = { inicio: '', copia: '', luego: '', cambios: false, dia: '', uid: '', hola: false }, avisoInicial = '';
+let datos = vacios(), sucio = false, ajustes = { inicio: '', copia: '', luego: '', cambios: false, dia: '', uid: '', hola: false, elegidas: false }, avisoInicial = '';
 const guardaAjustes = () => escribe(K.ajustes, JSON.stringify(ajustes));
 function carga() {
   try { Object.assign(ajustes, JSON.parse(lee(K.ajustes)) || {}); } catch { /* se quedan los de fábrica */ }
@@ -96,7 +97,7 @@ function guarda() {
 }
 const diasDesde = (f) => Math.round((new Date(hoy() + 'T12:00') - new Date(f + 'T12:00')) / 864e5);
 const hayAlgo = () => datos.movs.length + datos.fijos.length > 0;
-const tocaCopia = () => nube.activa ? !nube.sesion() && hayAlgo() && !(ajustes.luego && hoy() < ajustes.luego) : ajustes.cambios && !!ajustes.inicio && (datos.movs.length + datos.fijos.length > 0) && diasDesde(ajustes.copia || ajustes.inicio) >= 14 && !(ajustes.luego && hoy() < ajustes.luego);
+const tocaCopia = () => PRUEBA ? false : nube.activa ? !nube.sesion() && hayAlgo() && !(ajustes.luego && hoy() < ajustes.luego) : ajustes.cambios && !!ajustes.inicio && (datos.movs.length + datos.fijos.length > 0) && diasDesde(ajustes.copia || ajustes.inicio) >= 14 && !(ajustes.luego && hoy() < ajustes.luego);
 
 /* ---------- Gastos fijos: cada uno guarda desde qué mes vale cada cambio ---------- */
 const version = (f, m) => f.v.filter((x) => x.desde <= m).pop();
@@ -267,7 +268,7 @@ $('aceptar').onclick = () => {
   if (s.rep) datos.fijos.push({ id: nuevoId(), hasta: null, exc: {}, v: [{ desde: mesDe(fecha), ancla: mesDe(fecha), cada: s.cada, c, cat, nota, dia: +fecha.slice(8) }] });
   else datos.movs.unshift({ id: nuevoId(), fecha, cat, c, nota });
   pon({ ...limpio(), hecho: true, msg: eur(c) + (fecha > hoy() ? ' para el ' + fechaLarga(fecha) : ' en ' + nombre(cat)) });
-  $('cats').scrollTop = 0; document.querySelector('.medio').scrollTop = 0;
+  $('cats').scrollTop = 0; $('cats').parentNode.scrollTop = 0;
 };
 
 /* ---------- Editar categorías ---------- */
@@ -536,7 +537,8 @@ const cajaArchivo = () => `<div class="caja tema"><h2>Copia de seguridad</h2><p>
     <button type="button" class="fuerte" data-copia>Guardar una copia</button><button type="button" class="otro" data-recupera>Recuperar una copia</button></div>`;
 let nubeEstado = '';               // '', 'guardando', 'red', 'caducada', 'otro'
 function cajaCuenta() {
-  const c = nube.sesion();
+  const c = nube.sesion(), m = nube.aMedias();
+  if (!c && m) return `<div class="caja tema"><h2>Ya casi está</h2><p>Falta que Google te pregunte si Tique puede guardar la llave de tu copia. Di que sí y listo.<br><small>${esc(m.correo)}</small></p><button type="button" class="fuerte" data-entrar>Terminar</button><button type="button" class="otro" data-otra>Usar otra cuenta</button></div>`;
   if (!c) return `<div class="caja tema"><h2>Copia automática</h2><p>${nubeEstado === 'caducada' ? 'Tienes que volver a entrar para seguir guardando en tu cuenta.' : 'Entra una vez con Google y todo se guardará solo. Si cambias de móvil, entras y ahí está.'}</p><button type="button" class="fuerte" data-entrar>Entrar con Google</button></div>`;
   const como = { guardando: 'Guardando…', red: 'Sin conexión. Se guardará solo cuando vuelva.', llave: 'No puedo abrir la copia de tu cuenta: la llave no es la misma. No he tocado nada.', otro: 'Ahora no se ha podido guardar en tu cuenta. Lo volveré a intentar.' }[nubeEstado] || 'Todo guardado en tu cuenta.';
   return `<div class="caja tema"><h2>Copia automática</h2><p role="status">${como}<br><small>${esc(c.correo)}</small></p><button type="button" class="otro" data-salir>Salir de la cuenta</button></div>`;
@@ -547,7 +549,7 @@ function pintaDatos() {
     <p style="margin-inline:6px">${nube.sesion() ? 'Lo que apuntas se guarda en este dispositivo y en tu cuenta. A tu cuenta llega cerrado con llave: solo lo ves tú.' : 'Lo que apuntas se guarda solo en este dispositivo. Nadie más lo ve.'}</p>
     ${nube.activa ? cajaCuenta() : ''}
     <div class="caja tema"><h2>Excel</h2><p>${n ? `Un resumen por meses de cada año y la lista con ${n === 1 ? 'tu apunte' : `tus ${n} apuntes`}.` : 'Cuando apuntes algo, podrás sacarlo aquí.'}</p><button type="button" class="fuerte" data-excel${n ? '' : ' disabled'}>Sacar el Excel</button></div>
-    ${nube.activa ? '' : cajaArchivo()}
+    ${nube.activa || PRUEBA ? '' : cajaArchivo()}
     <p class="nota">${nube.sesion() ? 'El Excel no lleva contraseña: mándalo solo a quien quieras.' : 'Si borras la app del móvil, se borra lo apuntado.<br>Los archivos no llevan contraseña: mándalos solo a quien quieras.'}</p>
     <input type="file" id="archivo" accept=".json,application/json" hidden>`;
 }
@@ -577,6 +579,7 @@ $('misdatos').onclick = (e) => {
   if ('listo' in b.dataset) pon({ vista: 'mes', aviso: '' });
   else if ('excel' in b.dataset) sacaExcel();
   else if ('entrar' in b.dataset) nube.entrar();
+  else if ('otra' in b.dataset) nube.otraCuenta();
   else if ('salir' in b.dataset) { nube.salir(); nubeEstado = ''; informa('Has salido. Lo apuntado sigue en este móvil.'); }
   else if ('copia' in b.dataset) sacaCopia();
   else if ('recupera' in b.dataset) $('archivo').click();
@@ -622,13 +625,14 @@ async function sincroniza() {
       const base = lee(K.base), mio = canon(datos), sy = suyo && canon(suyo.datos);
       let nuevo = mio;
       if (sy && sy !== mio) {
-        if (base === null) nuevo = mio === canon(vacios()) ? sy : canon(fusiona(vacios(), datos, suyo.datos));
+        if (base === null) nuevo = hayAlgo() ? canon(fusiona({ cats: [], movs: [], fijos: [] }, suyo.datos, datos)) : sy;   // primera vez en este móvil: manda la cuenta
         else nuevo = mio === base ? sy : sy === base ? mio : canon(fusiona(JSON.parse(base), datos, suyo.datos));
       }
       if (nuevo !== mio) {
         datos = JSON.parse(nuevo); antes = null; s.aviso = '';
         if (!escribe(K.datos, enTexto())) { carga(); throw new Error('sin sitio'); }
         if (!datos.cats.some((x) => x.id === s.cat)) s.cat = '';
+        if (!debeElegir()) $('elige').hidden = true;
         pinta();
       }
       try { if (nuevo !== sy) await nube.sube(JSON.stringify({ app: 'tique', version: 1, guardado: new Date().toISOString(), datos: JSON.parse(nuevo) }), lejos?.marca); } catch (e) {
@@ -643,14 +647,27 @@ async function sincroniza() {
     if (fin === 'caducada') { nube.salir(); ajustes.luego = ''; guardaAjustes(); }
   }
   subiendo = false; ponNube(fin);
+  if (!fin && !otraVez) muestraElige();
   $('punto').hidden = !tocaCopia();
   if (otraVez) { otraVez = false; prontoSube(3000); } else if (fin === 'otro' || fin === 'cambio') prontoSube(60000);
 }
 async function vuelveDeGoogle() {
   let v;
-  try { v = await nube.vuelta(); } catch (e) { informa(e.tipo === 'red' ? 'Sin conexión. Vuelve a intentarlo.' : e.tipo === 'permiso' ? 'Falta un permiso. Vuelve a entrar y marca la casilla de Google Drive: ahí va la llave de tu copia.' : 'No se ha podido entrar con Google. Vuelve a intentarlo.'); return; }
-  if (!v || v.cancelado) return;
-  if (ajustes.uid && ajustes.uid !== v.uid && canon(datos) !== canon(vacios())) { informa('En este móvil hay gastos de otra cuenta. Entra con la misma de antes.'); return; }
+  $('espera').hidden = false;
+  try { v = await nube.vuelta(); } catch (e) { {
+    $('espera').hidden = true;
+    informa({
+      red: nube.aMedias() ? 'Sin conexión. Toca «Terminar» cuando vuelva.' : 'Sin conexión. Vuelve a intentarlo.',
+      permiso: 'Falta un sí para guardar tu copia. Toca «Terminar».',
+      cuenta: 'Has elegido dos cuentas distintas. Toca «Terminar» y elige la misma.',
+      apagado: 'Falta un ajuste de Tique en Google. No es cosa tuya.'
+    }[e.tipo] || 'No se ha podido entrar con Google. Vuelve a intentarlo.');
+    if (nube.aMedias()) pon({ vista: 'misdatos' }); else muestraElige();
+  }; return; }
+  if (v?.sigue) return;              // va a la segunda pregunta
+  $('espera').hidden = true;
+  if (!v || v.cancelado) { muestraElige(); return; }
+  if (ajustes.uid && ajustes.uid !== v.uid && hayAlgo()) { informa('En este móvil hay gastos de otra cuenta. Entra con la misma de antes.'); return; }
   if (ajustes.uid !== v.uid) { try { localStorage.removeItem(K.base); } catch { /* no pasa nada */ } }
   nube.guardaSesion(v);
   ajustes.uid = v.uid; ajustes.hola = true; ajustes.luego = ''; guardaAjustes();
@@ -659,11 +676,41 @@ async function vuelveDeGoogle() {
   if (!nubeEstado) informa('Ya está. Todo se guarda solo en tu cuenta.');
 }
 
+/* ---------- Elegir categorías la primera vez ---------- */
+const debeElegir = () => !ajustes.elegidas && !hayAlgo() && canon(datos) === canon(vacios());
+let elegidas = new Set(MARCADAS);
+function pintaElige() {
+  $('eligeCats').innerHTML = CATALOGO.map(([grupo, l]) => `<h2>${grupo}</h2><div class="rejilla">${l.map(([id, n, , ic]) => `<button type="button" class="tarjeta" data-c="${id}" aria-pressed="${elegidas.has(id)}">${dibujo(ic || id, 40)}${n}<svg class="ok" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#6a50c4"/><path d="M7 12.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('')}</div>`).join('');
+  cuentaElige();
+}
+function cuentaElige() {
+  const b = $('elige').querySelector('.fuerte'), n = elegidas.size;
+  b.disabled = !n; b.textContent = n ? `Empezar con ${n}` : 'Elige al menos una';
+}
+function muestraElige() {
+  if (!debeElegir() || !$('elige').hidden || !$('hola').hidden || !$('poner').hidden || ocupado() || s.amt) return;
+  pintaElige(); $('elige').hidden = false; $('elige').scrollTop = 0; $('eligeTitulo').focus({ preventScroll: true });
+}
+$('elige').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c) {
+    elegidas.has(b.dataset.c) ? elegidas.delete(b.dataset.c) : elegidas.add(b.dataset.c);
+    b.setAttribute('aria-pressed', elegidas.has(b.dataset.c)); cuentaElige(); return;
+  }
+  if (!elegidas.size || !debeElegir()) return;
+  guardaAntes();
+  datos.cats = [...CATALOGO.flatMap(([, l]) => l).filter(([id]) => elegidas.has(id)).map(([id, n, col, ic]) => ({ id, n, col, ing: false, ic: ic || id })), ...datos.cats.filter((c) => c.ing || c.id === 'otros')];
+  $('elige').hidden = true;
+  pon({ vista: 'apuntar', cat: '', aviso: '' });
+  antes = null;
+  if (!sucio && !s.aviso) { ajustes.elegidas = true; guardaAjustes(); }
+};
+
 /* ---------- Arranque ---------- */
 const enIcono = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-$('poner').hidden = enIcono || !esIphone;      // en Safari los datos van aparte de los del icono
-$('sinPoner').onclick = () => { $('poner').hidden = true; };
+$('poner').hidden = PRUEBA || enIcono || !esIphone;      // en Safari los datos van aparte de los del icono
+$('sinPoner').onclick = () => { $('poner').hidden = true; muestraElige(); };
 // Si está abierta dos veces, la otra se entera; y al volver otro día se pone en la fecha buena
 addEventListener('storage', (e) => { if (e.key === K.datos || e.key === K.ajustes) { antes = null; carga(); pinta(); } });
 let diaVisto = hoy();
@@ -677,13 +724,14 @@ document.addEventListener('visibilitychange', () => {
 });
 carga();
 pinta();
-$('hola').hidden = !(nube.activa && !nube.sesion() && !ajustes.hola && !hayAlgo() && $('poner').hidden && !location.hash.includes('state='));
+$('hola').hidden = !(!PRUEBA && nube.activa && !nube.sesion() && !ajustes.hola && !hayAlgo() && $('poner').hidden && !location.hash.includes('state='));
 $('hola').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if ('entrar' in b.dataset) nube.entrar();
-  else { $('hola').hidden = true; ajustes.hola = true; guardaAjustes(); }
+  else { $('hola').hidden = true; ajustes.hola = true; guardaAjustes(); muestraElige(); }
 };
-if (nube.activa) { if (location.hash.includes('state=')) vuelveDeGoogle(); else sincroniza(); }
+if (!PRUEBA && nube.activa) { if (location.hash.includes('state=')) vuelveDeGoogle(); else sincroniza(); }
+if (PRUEBA || (!nube.sesion() && !location.hash.includes('state='))) muestraElige();
 if (avisoInicial) informa(avisoInicial);
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

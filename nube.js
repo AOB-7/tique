@@ -3,13 +3,13 @@
    La copia sale del móvil cifrada. La llave está en este dispositivo y en la carpeta oculta que Tique tiene en el
    Drive de cada persona, así que quien administra Firebase no puede leer los gastos de nadie. */
 const nube = (() => {
-  const K_SESION = 'tique-sesion', K_ENTRADA = 'tique-entrada', K_LLAVE = 'tique-llave', PERMISO = 'https://www.googleapis.com/auth/drive.appdata';
-  const activa = !!(NUBE.apiKey && NUBE.projectId && NUBE.clientId);
+  const K_SESION = 'tique-sesion', K_ENTRADA = 'tique-entrada', K_LLAVE = 'tique-llave', K_MEDIAS = 'tique-a-medias', PERMISO = 'https://www.googleapis.com/auth/drive.appdata';
+  const activa = !new URLSearchParams(location.search).has('prueba') && !!(NUBE.apiKey && NUBE.projectId && NUBE.clientId);
   const lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const casa = () => location.origin + location.pathname.replace(/index\.html$/, '');
   const azar = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const resumen = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  class Fallo extends Error { constructor(tipo, detalle = '') { super(tipo + ' ' + detalle); this.tipo = tipo; } }   // red, caducada, cambio, permiso, llave, otro
+  class Fallo extends Error { constructor(tipo, detalle = '') { super(tipo + ' ' + detalle); this.tipo = tipo; } }   // red, caducada, cambio, permiso, apagado, cuenta, llave, otro
 
   let pase = null;                 // permiso de una hora, solo en memoria
   const sesion = () => activa ? lee(K_SESION) : null;
@@ -24,31 +24,45 @@ const nube = (() => {
     } catch { throw new Fallo('red'); } finally { clearTimeout(reloj); }
   }
 
-  // Lleva a la página de Google en esta misma ventana
-  async function entrar() {
+  /* Entrar son dos preguntas de Google seguidas, en esta misma ventana: primero quién eres y después el permiso para la
+     llave. Van separadas porque así Google no pone casillas que marcar: solo «Continuar». */
+  async function aGoogle(paso, mas) {
     const crudo = azar(), estado = azar();
-    localStorage.setItem(K_ENTRADA, JSON.stringify({ crudo, estado, t: Date.now() }));
-    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
-      client_id: NUBE.clientId, redirect_uri: casa(), response_type: 'id_token token', scope: 'openid email ' + PERMISO,
-      nonce: await resumen(crudo), state: estado, prompt: 'select_account', hl: 'es'
-    });
+    localStorage.setItem(K_ENTRADA, JSON.stringify({ paso, crudo, estado, t: Date.now() }));
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: NUBE.clientId, redirect_uri: casa(), state: estado, hl: 'es', ...await mas(crudo) });
   }
+  const pideQuien = () => aGoogle(1, async (crudo) => ({ response_type: 'id_token', scope: 'openid email', nonce: await resumen(crudo), prompt: 'select_account' }));
+  const pideLlave = (correo) => aGoogle(2, () => ({ response_type: 'token', scope: PERMISO, login_hint: correo }));
+  const aMedias = () => { const m = activa && !sesion() ? lee(K_MEDIAS) : null; return m && Date.now() - m.t < 864e5 ? m : null; };   // dijo quién es, falta la llave
+  const entrar = () => { const m = aMedias(); return m ? pideLlave(m.correo) : pideQuien(); };
+  const otraCuenta = () => { localStorage.removeItem(K_MEDIAS); return pideQuien(); };
 
-  // Al volver de Google. Devuelve null si no se venía de allí
+  // Al volver de Google: null si no se venía de allí, { sigue } si va a la segunda pregunta, { cancelado } o la sesión
   async function vuelta() {
     const v = new URLSearchParams(location.hash.slice(1));
     if (!v.has('state')) return null;
     history.replaceState(null, '', casa());
     const e = lee(K_ENTRADA);
     localStorage.removeItem(K_ENTRADA);
-    if (v.get('error') === 'access_denied') return { cancelado: true };
-    if (!e || e.estado !== v.get('state') || Date.now() - e.t > 9e5 || !v.get('id_token')) throw new Fallo('otro', 'vuelta');
-    const ficha = v.get('id_token');
+    if (!e || e.estado !== v.get('state') || Date.now() - e.t > 9e5) throw new Fallo('otro', 'vuelta');
+    if (v.get('error') === 'access_denied') { if (e.paso === 2) throw new Fallo('permiso'); return { cancelado: true }; }
+    if (e.paso === 1) {
+      const m = await quienEs(v.get('id_token') || '', e);
+      localStorage.setItem(K_MEDIAS, JSON.stringify({ ...m, t: Date.now() }));
+      await pideLlave(m.correo);
+      return { sigue: true };
+    }
+    const m = aMedias(), drive = v.get('access_token');
+    if (!m) throw new Fallo('otro', 'a medias');
+    if (!drive || (v.has('scope') && !v.get('scope').split(/[ +]/).includes(PERMISO))) throw new Fallo('permiso');
+    const llave = await llaveDe(drive, m);
+    localStorage.removeItem(K_MEDIAS);
+    return { uid: m.uid, correo: m.correo, renueva: m.renueva, llave };
+  }
+  async function quienEs(ficha, e) {
     let dentro;
     try { dentro = JSON.parse(atob(ficha.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { throw new Fallo('otro', 'ficha'); }
     if (dentro.nonce !== await resumen(e.crudo) || dentro.aud !== NUBE.clientId) throw new Fallo('otro', 'ficha');
-    const drive = v.get('access_token');
-    if (!drive || (v.has('scope') && !v.get('scope').split(' ').includes(PERMISO))) throw new Fallo('permiso');
     const manda = (extra) => pide('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=' + NUBE.apiKey, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ postBody: new URLSearchParams({ id_token: ficha, providerId: 'google.com', ...extra }).toString(), requestUri: 'http://localhost', returnSecureToken: true })
@@ -56,7 +70,7 @@ const nube = (() => {
     let r = await manda({ nonce: e.crudo });
     if (!r.ok && /NONCE/.test(r.d.error?.message || '')) r = await manda({});
     if (!r.ok || !r.d.refreshToken) throw new Fallo('otro', r.d.error?.message);
-    return { uid: r.d.localId, correo: r.d.email || dentro.email || '', renueva: r.d.refreshToken, llave: await llaveDe(drive, r.d.localId) };
+    return { uid: r.d.localId, correo: r.d.email || dentro.email || '', renueva: r.d.refreshToken };
   }
 
   async function permiso() {
@@ -74,9 +88,17 @@ const nube = (() => {
   const deB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 
   /* La llave: 32 bytes al azar, en la carpeta oculta de Tique en el Drive de la persona. Solo se pide al entrar. */
-  async function llaveDe(drive, uid) {
+  async function llaveDe(drive, { uid, correo }) {
     const headers = { Authorization: 'Bearer ' + drive }, API = 'https://www.googleapis.com/';
-    const mira = (r) => { if (r.estado === 401 || r.estado === 403) throw new Fallo('permiso', r.d.error?.message); if (!r.ok) throw new Fallo('otro', 'drive ' + r.estado); return r.d; };
+    const mira = (r) => {
+      const causa = JSON.stringify(r.d.error || '');
+      if (r.estado === 403 && /SERVICE_DISABLED|accessNotConfigured/.test(causa)) throw new Fallo('apagado');   // la API de Drive no está activada en el proyecto
+      if (r.estado === 401 || (r.estado === 403 && /insufficient|SCOPE/i.test(causa))) throw new Fallo('permiso');
+      if (!r.ok) throw new Fallo('otro', 'drive ' + r.estado);
+      return r.d;
+    };
+    const dueno = mira(await pide(API + 'drive/v3/about?fields=user(emailAddress)', { headers })).user?.emailAddress || '';
+    if (dueno && correo && dueno.toLowerCase() !== correo.toLowerCase()) throw new Fallo('cuenta');   // eligió otra cuenta en la segunda pregunta
     const busca = async () => {      // la más antigua manda, por si dos móviles entran a la vez
       const { files = [] } = mira(await pide(API + 'drive/v3/files?' + new URLSearchParams({ spaces: 'appDataFolder', q: "name = 'tique-llave.json' and trashed = false", orderBy: 'createdTime', fields: 'files(id)' }), { headers }));
       if (!files.length) return null;
@@ -132,7 +154,7 @@ const nube = (() => {
     if (r.estado === 401) pase = null;
     throw new Fallo(r.estado === 409 || r.estado === 412 || r.d.error?.status === 'FAILED_PRECONDITION' ? 'cambio' : 'otro', 'guardar ' + r.estado);
   }
-  return { activa, sesion, guardaSesion, entrar, vuelta, salir, baja, sube };
+  return { activa, sesion, guardaSesion, aMedias, entrar, otraCuenta, vuelta, salir, baja, sube };
 })();
 
 /* Junta lo de este dispositivo y lo de la cuenta, partiendo de lo último que tuvieron en común. */

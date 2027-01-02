@@ -88,7 +88,7 @@
 <img src="icono-192.png" alt="">
 <h1>¡Hola! Soy Tique</h1>
 <p>Conecta con Google para no perder nada de lo que apuntes. Si cambias de móvil o borras la app, entras otra vez y ahí está todo.</p>
-<p class="nota">Solo tú podrás ver tus gastos. Google te hará un par de preguntas: di que sí y listo.</p>
+<p class="nota">Solo tú podrás ver tus gastos. Google te hará un par de preguntas: di que sí y listo. <a href="privacidad.html">Qué pasa con tus datos</a></p>
 <div class="bienvenida"><button type="button" class="fuerte" data-entrar>Conectar con Google</button><button type="button" class="enlace">Ahora no</button></div>
 </section>
 <section id="elige" class="poner" aria-labelledby="eligeTitulo" hidden>
@@ -118,6 +118,12 @@
 <button type="button" data-ir="fijos"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0112-4l2 2M19 13a7 7 0 01-12 4l-2-2M19 5v4h-4M5 19v-4h4"/></svg>Fijos</button>
 </nav>
 </div>
+<dialog id="hojaTodo" aria-labelledby="htTitulo"><form method="dialog" novalidate>
+<div class="fila"><h2 id="htTitulo" tabindex="-1">¿Borrar todos tus datos?</h2><button type="button" class="cerrar" aria-label="Cerrar"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<p id="htTexto"></p>
+<button type="button" class="otro">No, dejarlo como está</button>
+<button type="submit" class="eliminar">Sí, borrar todo</button>
+</form></dialog>
 <dialog id="hojaCopia" aria-labelledby="hpTitulo"><form method="dialog" novalidate>
 <div class="fila"><h2 id="hpTitulo" tabindex="-1">¿Recuperar esta copia?</h2><button type="button" class="cerrar" aria-label="Cerrar"><svg class="linea" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <p id="hpTexto"></p>

@@ -186,6 +186,8 @@ nav .punto{position:absolute;top:7px;right:12px;width:12px;height:12px;border-ra
 #hola,#espera{padding-top:18vh}
 #hola .nota{margin-top:14px}
 .tema small{font-size:15px;color:var(--suave);overflow-wrap:anywhere}
+#misdatos .enlace{display:block;margin:0 auto}
+.nota a{color:inherit}
 .enlace{height:48px;background:none;text-decoration:underline;font-weight:600;font-size:16px}
 @media(max-height:700px){.tique{height:92px;margin-top:4px}.tique>.cara,.dice{height:80px}#teclas{margin:6px -8px 0;gap:5px}#teclas button{height:44px}#cats{gap:7px}#importe{height:46px;font-size:40px;margin-top:1px}.pie{padding-top:8px}.fila+.fila{margin-top:4px}nav{padding-top:4px}}
 @media(max-height:560px){.medio{display:block;overflow-y:auto}#cats{overflow:visible}}

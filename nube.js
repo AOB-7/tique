@@ -26,12 +26,14 @@ const nube = (() => {
 
   /* Entrar son dos preguntas de Google seguidas, en esta misma ventana: primero quién eres y después el permiso para la
      llave. Van separadas porque así Google no pone casillas que marcar: solo «Continuar». */
-  async function aGoogle(paso, mas) {
+  async function aGoogle(paso, mas, fin = '') {
     const crudo = azar(), estado = azar();
-    localStorage.setItem(K_ENTRADA, JSON.stringify({ paso, crudo, estado, t: Date.now() }));
+    localStorage.setItem(K_ENTRADA, JSON.stringify({ paso, crudo, estado, fin, t: Date.now() }));
     location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: NUBE.clientId, redirect_uri: casa(), state: estado, hl: 'es', ...await mas(crudo) });
   }
   const pideQuien = () => aGoogle(1, async (crudo) => ({ response_type: 'id_token', scope: 'openid email', nonce: await resumen(crudo), prompt: 'select_account' }));
+  // Borrar la cuenta pide volver a decir quién eres: lo exige Firebase y evita sustos
+  const borrar = () => aGoogle(1, async (crudo) => ({ response_type: 'id_token', scope: 'openid email', nonce: await resumen(crudo), login_hint: sesion().correo }), 'borrar');
   const pideLlave = (correo) => aGoogle(2, () => ({ response_type: 'token', scope: PERMISO, login_hint: correo }));
   const aMedias = () => { const m = activa && !sesion() ? lee(K_MEDIAS) : null; return m && Date.now() - m.t < 864e5 ? m : null; };   // dijo quién es, falta la llave
   const entrar = () => { const m = aMedias(); return m ? pideLlave(m.correo) : pideQuien(); };
@@ -45,9 +47,11 @@ const nube = (() => {
     const e = lee(K_ENTRADA);
     localStorage.removeItem(K_ENTRADA);
     if (!e || e.estado !== v.get('state') || Date.now() - e.t > 9e5) throw new Fallo('otro', 'vuelta');
+    if (v.has('error') && e.fin === 'borrar') return { cancelado: true };
     if (v.get('error') === 'access_denied') { if (e.paso === 2) throw new Fallo('permiso'); return { cancelado: true }; }
     if (e.paso === 1) {
-      const m = await quienEs(v.get('id_token') || '', e);
+      const { ficha, ...m } = await quienEs(v.get('id_token') || '', e);
+      if (e.fin === 'borrar') { await borraCuenta(m.uid, ficha); return { borrado: true }; }
       localStorage.setItem(K_MEDIAS, JSON.stringify({ ...m, t: Date.now() }));
       await pideLlave(m.correo);
       return { sigue: true };
@@ -70,7 +74,14 @@ const nube = (() => {
     let r = await manda({ nonce: e.crudo });
     if (!r.ok && /NONCE/.test(r.d.error?.message || '')) r = await manda({});
     if (!r.ok || !r.d.refreshToken) throw new Fallo('otro', r.d.error?.message);
-    return { uid: r.d.localId, correo: r.d.email || dentro.email || '', renueva: r.d.refreshToken };
+    return { uid: r.d.localId, correo: r.d.email || dentro.email || '', renueva: r.d.refreshToken, ficha: r.d.idToken };
+  }
+  async function borraCuenta(uid, ficha) {
+    if (sesion()?.uid !== uid) throw new Fallo('cuenta');
+    let r = await pide(BASE + copia(uid), { method: 'DELETE', headers: { Authorization: 'Bearer ' + ficha } });
+    if (!r.ok && r.estado !== 404) throw new Fallo('otro', 'borrar copia ' + r.estado);
+    r = await pide('https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' + NUBE.apiKey, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: ficha }) });
+    if (!r.ok) throw new Fallo('otro', r.d.error?.message);
   }
 
   async function permiso() {
@@ -119,7 +130,7 @@ const nube = (() => {
   const abreLlave = () => crypto.subtle.importKey('raw', deB64(sesion().llave), 'AES-GCM', false, ['encrypt', 'decrypt']);
   const ajuste = (iv, uid) => ({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('tique:' + uid) });
   async function cierra(texto, uid) {
-    const cabe = typeof CompressionStream !== 'function' || texto.length < 5e5;
+    const cabe = typeof CompressionStream !== 'function' || texto.length < 2000;
     const claro = cabe ? new TextEncoder().encode(texto) : await pasa(texto, new CompressionStream('gzip'));
     const iv = crypto.getRandomValues(new Uint8Array(12)), sobre = new Uint8Array(1 + claro.length);
     sobre[0] = cabe ? 0 : 1; sobre.set(claro, 1);
@@ -134,8 +145,14 @@ const nube = (() => {
     } catch { throw new Fallo('llave'); }
   }
 
-  async function baja() {
-    const p = await permiso(), r = await pide(BASE + copia(p.uid), { headers: { Authorization: 'Bearer ' + p.ficha } });
+  // Primero pregunta solo si ha cambiado algo desde «vista»: así casi nunca hay que bajar la copia entera
+  async function baja(vista) {
+    const p = await permiso();
+    if (vista) {
+      const q = await pide(BASE + copia(p.uid) + '?mask.fieldPaths=hora', { headers: { Authorization: 'Bearer ' + p.ficha } });
+      if (q.ok && q.d.updateTime === vista) return { igual: true, marca: vista };
+    }
+    const r = await pide(BASE + copia(p.uid), { headers: { Authorization: 'Bearer ' + p.ficha } });
     if (r.estado === 404) return null;
     if (!r.ok) { if (r.estado === 401) pase = null; throw new Fallo('otro', 'leer ' + r.estado); }
     return { texto: await abre(r.d.fields?.c?.bytesValue || '', p.uid), marca: r.d.updateTime };
@@ -150,11 +167,11 @@ const nube = (() => {
         currentDocument: marca ? { updateTime: marca } : { exists: false }
       }] })
     });
-    if (r.ok) return;
+    if (r.ok) return r.d.writeResults?.[0]?.updateTime || '';
     if (r.estado === 401) pase = null;
     throw new Fallo(r.estado === 409 || r.estado === 412 || r.d.error?.status === 'FAILED_PRECONDITION' ? 'cambio' : 'otro', 'guardar ' + r.estado);
   }
-  return { activa, sesion, guardaSesion, aMedias, entrar, otraCuenta, vuelta, salir, baja, sube };
+  return { activa, sesion, guardaSesion, aMedias, entrar, otraCuenta, borrar, vuelta, salir, baja, sube };
 })();
 
 /* Junta lo de este dispositivo y lo de la cuenta, partiendo de lo último que tuvieron en común. */

@@ -7,6 +7,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; form-action 'none'; base-uri 'none'">
 <meta name="description" content="Apunta tus gastos e ingresos en un momento.">
 <meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tique">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Tique, tus gastos en un momento">
+<meta property="og:description" content="Rápida, gratis y sin anuncios.">
+<meta property="og:url" content="https://aob-7.github.io/tique/">
+<meta property="og:image" content="https://aob-7.github.io/tique/tarjeta.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un tique de compra que sonríe">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#e6defb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -75,13 +87,13 @@
 <section id="hola" class="poner" hidden>
 <img src="icono-192.png" alt="">
 <h1>¡Hola! Soy Tique</h1>
-<p>Entra una vez con Google y lo que apuntes se guardará solo. Si cambias de móvil, entras y ahí está todo.</p>
-<p class="nota">Google te hará un par de preguntas seguidas. Di que sí y listo.</p>
-<div class="bienvenida"><button type="button" class="fuerte" data-entrar>Entrar con Google</button><button type="button" class="enlace">Ahora no</button></div>
+<p>Conecta con Google para no perder nada de lo que apuntes. Si cambias de móvil o borras la app, entras otra vez y ahí está todo.</p>
+<p class="nota">Solo tú podrás ver tus gastos. Google te hará un par de preguntas: di que sí y listo.</p>
+<div class="bienvenida"><button type="button" class="fuerte" data-entrar>Conectar con Google</button><button type="button" class="enlace">Ahora no</button></div>
 </section>
 <section id="elige" class="poner" aria-labelledby="eligeTitulo" hidden>
-<h1 id="eligeTitulo" tabindex="-1">¿En qué sueles gastar?</h1>
-<p>Toca las que quieras ver al apuntar. Más adelante podrás cambiarlas y crear las tuyas.</p>
+<h1 id="eligeTitulo" tabindex="-1">¿Qué categorías encajan más contigo?</h1>
+<p>Toca las que vayan contigo. Después podrás añadir más, cambiarlas o crear las tuyas.</p>
 <div id="eligeCats"></div>
 <div class="abajo"><button type="button" class="fuerte"></button></div>
 </section>
@@ -92,11 +104,12 @@
 </section>
 <section id="poner" class="poner" hidden>
 <img src="icono-192.png" alt="">
-<h1>Pon Tique en tu iPhone</h1>
-<p>Son cuatro toques. Después, ábrela siempre desde su icono: ahí es donde se guarda todo.</p>
-<ol><li><i>1</i><span>Toca compartir <svg class="linea" style="vertical-align:-5px" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H6v11h12V10h-2M12 15V3M8 6.500L12 3l4 3.500"/></svg>. Si no lo ves, toca antes los tres puntos.</span></li><li><i>2</i><span>Baja y toca <b>Añadir a pantalla de inicio</b>.</span></li><li><i>3</i><span>Deja activado <b>Abrir como app web</b> y toca <b>Añadir</b>.</span></li><li><i>4</i><span>Abre Tique desde su icono. ¡Listo!</span></li></ol>
-<button type="button" class="enlace" id="sinPoner">Solo quiero mirarla</button>
-<p class="nota">Lo que apuntes aquí no pasará al icono.</p>
+<h1 id="ponerTitulo" role="status">Pon Tique en tu iPhone</h1>
+<p id="ponerTexto"></p>
+<ol data-para="iphone" hidden><li><i>1</i><span>Toca compartir <svg class="linea" style="vertical-align:-5px" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10H6v11h12V10h-2M12 15V3M8 6.500L12 3l4 3.500"/></svg>. Si no lo ves, toca antes los tres puntos.</span></li><li><i>2</i><span>Baja y toca <b>Añadir a pantalla de inicio</b>.</span></li><li><i>3</i><span>Deja activado <b>Abrir como app web</b> y toca <b>Añadir</b>.</span></li><li><i>4</i><span>Abre Tique desde su icono. ¡Listo!</span></li></ol>
+<ol data-para="android" hidden><li><i>1</i><span>Toca el menú de tu navegador: los tres puntos o las tres rayas.</span></li><li><i>2</i><span>Toca <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b>.</span></li><li><i>3</i><span>Abre Tique desde su icono. ¡Listo!</span></li></ol>
+<ol data-para="dentro" hidden><li><i>1</i><span>Toca los tres puntos o el botón de compartir.</span></li><li><i>2</i><span>Elige <b>Abrir en el navegador</b> o <b>Abrir en <span data-nav></span></b>.</span></li><li><i>3</i><span>¿No sale? Copia el enlace y pégalo en <span data-nav></span>.</span></li></ol>
+<div class="bienvenida"><button type="button" class="fuerte" id="instalar" hidden>Poner Tique</button><button type="button" class="fuerte" id="copiaEnlace" hidden>Copiar el enlace</button><button type="button" class="enlace" id="sinPoner" hidden>Seguir aquí</button></div>
 </section>
 <div id="aviso" role="status" hidden><span></span><button type="button">Deshacer</button></div>
 <nav class="rejilla">

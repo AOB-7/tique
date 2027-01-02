@@ -8,11 +8,10 @@ const deInicio = () => [
   ['nomina', 'Nómina', '#3f9a72', 1], ['extras', 'Extras', '#3f9a72', 1], ['otrosing', 'Otros ingresos', '#3f9a72', 1]
 ].map(([id, n, col, ing = 0]) => ({ id, n, col, ing: !!ing, ic: id === 'otrosing' ? 'otros' : id }));
 const cat = (c) => datos.cats.find((x) => x.id === c) || { id: c, n: 'Otros', col: '#7d7894', ing: false, ic: 'otros' };
-const nombre = (c) => cat(c).n, color = (c) => cat(c).col, esIngreso = (c) => cat(c).ing;
+const nombre = (c) => cat(c).n, color = (c) => tonoDe(cat(c))[1], palo = (c) => ` style="--palo:${tonoDe(c)[0]}"`, esIngreso = (c) => cat(c).ing;
 const catsDe = (ing) => datos.cats.filter((c) => c.ing === ing);
 const esBase = (c) => c === 'otros' || c === 'otrosing';   // aquí va lo que se apunta sin categoría
 const DIBUJOS = ['super', 'domicilio', 'restaurantes', 'cafe', 'vivienda', 'luz', 'transporte', 'coche', 'viajes', 'suscrip', 'movil', 'ocio', 'libro', 'deporte', 'salud', 'belleza', 'ropa', 'bebe', 'mascotas', 'regalos', 'nomina', 'hucha', 'gasolina', 'copas', 'muebles', 'limpieza', 'plantas', 'farmacia', 'juegos', 'tecno', 'estudios', 'seguros', 'impuestos', 'extras', 'otros'];
-const COLORES = ['#c65a1e', '#2d7fb8', '#a33a8c', '#4c8b2b', '#b04a4a', '#5661c9', '#9a7a12', '#2a8c8c'];
 const RESTO = '#b9b2cf';
 
 /* ---------- Fechas y dinero (céntimos enteros: las sumas son exactas) ---------- */
@@ -138,7 +137,7 @@ function ponCats() {
   const l = catsDe(s.ing), firma = JSON.stringify(l);
   if (firma === puestas) return;
   puestas = firma;
-  $('cats').innerHTML = l.map((c) => `<button type="button" data-c="${c.id}">${dibujo(c.ic, 38)}${esc(c.n)}<svg class="ok" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#6a50c4"/><path d="M7 12.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('') + `<button type="button" class="editar" data-editar>${LAPIZ}Editar</button>`;
+  $('cats').innerHTML = l.map((c) => `<button type="button" data-c="${c.id}"${palo(c)}>${dibujo(c.ic, 38)}${esc(c.n)}<svg class="ok" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#6a50c4"/><path d="M7 12.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('') + `<button type="button" class="editar" data-editar>${LAPIZ}Editar</button>`;
 }
 const dentroDeUnAno = () => suma1(mesDe(hoy()), 11) + '-28';
 const conAno = (m) => nomMes(m) + (m.slice(0, 4) === hoy().slice(0, 4) ? '' : ' de ' + m.slice(0, 4));
@@ -180,7 +179,7 @@ function rueda(partes, tot) {
 }
 function pct(c, tot) { const p = c / tot * 100; return p < 1 ? 'menos del 1 %' : Math.round(p) + ' %'; }
 
-const filaMov = (t, sub, i) => `<button type="button" class="mov" data-i="${i}">${icono(t.cat, 34)}<b>${esc(t.nota || nombre(t.cat))}${sub ? sub.split('\n').map((l) => `<small>${esc(l)}</small>`).join('') : ''}</b><strong>${esIngreso(t.cat) ? '+' : ''}${eur(t.c)}</strong><svg class="linea ir" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+const filaMov = (t, sub, i) => `<button type="button" class="mov" data-i="${i}"${palo(cat(t.cat))}>${icono(t.cat, 34)}<b>${esc(t.nota || nombre(t.cat))}${sub ? sub.split('\n').map((l) => `<small>${esc(l)}</small>`).join('') : ''}</b><strong>${esIngreso(t.cat) ? '+' : ''}${eur(t.c)}</strong><svg class="linea ir" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
 let filas = [];
 
 function pintaMes() {
@@ -194,7 +193,7 @@ function pintaMes() {
     <div class="mover"><button type="button" data-paso="-1" aria-label="${ano ? 'Año' : 'Mes'} anterior"${hayAntes ? '' : ' disabled'}>${flecha('M15 5l-7 7 7 7')}</button><h1>${ano ? s.ano : May(nomMes(s.mes))}${ano ? '' : `<small>${s.mes.slice(0, 4)}</small>`}</h1><button type="button" data-paso="1" aria-label="${ano ? 'Año' : 'Mes'} siguiente"${hayDespues ? '' : ' disabled'}>${flecha('M9 5l7 7-7 7')}</button></div>`;
   h += tot ? rueda(partes, tot) + '<p class="pista">Toca un color para ver cuánto es</p>' : `<p class="caja vacio">Aún no hay gastos aquí.<br>Cuando apuntes uno, saldrá el gráfico.</p>`;
   h += `<div class="caja total"><p>Has gastado<big>${eur(tot)}</big></p><p><span>Ha entrado</span><strong>${eur(total(ingresos))}</strong></p></div>`;
-  if (tot) h += `<h2>Por categorías</h2><div class="caja">${porCat.map((p) => `<div class="cat">${icono(p.id, 34)}<span>${esc(p.n)}</span><strong>${eur(p.c)}</strong><div class="barra"><i style="width:${p.c / porCat[0].c * 100}%;background:${p.col}"></i></div><small>${pct(p.c, tot)}</small></div>`).join('')}</div>`;
+  if (tot) h += `<h2>Por categorías</h2><div class="caja">${porCat.map((p) => `<div class="cat"${palo(cat(p.id))}>${icono(p.id, 34)}<span>${esc(p.n)}</span><strong>${eur(p.c)}</strong><div class="barra"><i style="width:${p.c / porCat[0].c * 100}%;background:${p.col}"></i></div><small>${pct(p.c, tot)}</small></div>`).join('')}</div>`;
   filas = [];
   if (ano) {
     h += `<h2>Mes a mes</h2><div class="caja">${mesesDe(s.ano).reverse().map((m) => `<button type="button" class="mov" data-mes="${m}"><b>${May(nomMes(m))}</b><strong>${eur(total(delMes(m).filter((t) => !esIngreso(t.cat))))}</strong><svg class="linea ir" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}</div>`;
@@ -280,7 +279,7 @@ const CRUZ = '<svg class="linea" width="15" height="15" viewBox="0 0 24 24" aria
 function pintaCategorias() {
   $('categorias').innerHTML = `<div class="cabeza"><h1>${s.ing ? 'Ingresos' : 'Categorías'}</h1><button type="button" class="fuerte" data-listo>Listo</button></div>
     <p class="pista" style="text-align:left">Mantén pulsada una y arrástrala para moverla.<br>Tócala para cambiar el nombre o el dibujo.</p>
-    <div id="ordenar" class="rejilla">${catsDe(s.ing).map((c) => `<div class="tarjeta" role="button" tabindex="0" data-c="${c.id}" aria-label="Cambiar ${esc(c.n)}">${dibujo(c.ic, 40)}${esc(c.n)}${esBase(c.id) ? '' : `<button type="button" class="quitar" data-quita="${c.id}" aria-label="Borrar ${esc(c.n)}"><span>${CRUZ}</span></button>`}</div>`).join('')}<div class="tarjeta nueva" role="button" tabindex="0" data-nueva>${'<svg class="linea" width="34" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'}Nueva</div></div>
+    <div id="ordenar" class="rejilla">${catsDe(s.ing).map((c) => `<div class="tarjeta" role="button" tabindex="0" data-c="${c.id}"${palo(c)} aria-label="Cambiar ${esc(c.n)}">${dibujo(c.ic, 40)}${esc(c.n)}${esBase(c.id) ? '' : `<button type="button" class="quitar" data-quita="${c.id}" aria-label="Borrar ${esc(c.n)}"><span>${CRUZ}</span></button>`}</div>`).join('')}<div class="tarjeta nueva" role="button" tabindex="0" data-nueva>${'<svg class="linea" width="34" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'}Nueva</div></div>
     <p class="nota">«${esc(nombre(s.ing ? 'otrosing' : 'otros'))}» no se puede borrar: ahí va lo que apuntas sin categoría.</p>`;
 }
 function guardaOrden(ids) {
@@ -372,8 +371,10 @@ $('hojaCat').querySelector('form').onsubmit = (e) => {
   guardaAntes();
   if (catAbierta) Object.assign(cat(catAbierta), { n, ic: dibujoElegido });
   else {
-    const usados = datos.cats.map((c) => c.col), base = datos.cats.findIndex((c) => c.id === (s.ing ? 'otrosing' : 'otros'));
-    const col = s.ing ? '#3f9a72' : COLORES.find((c) => !usados.includes(c)) || COLORES[datos.cats.length % COLORES.length];
+    const base = datos.cats.findIndex((c) => c.id === (s.ing ? 'otrosing' : 'otros'));
+    // el primer color que no esté cogido; si no queda ninguno, el que menos se repite
+    const veces = (t) => catsDe(s.ing).filter((c) => tonoDe(c) === t).length;
+    const col = Object.values(TONOS).filter((t) => t !== TONOS.gris).sort((x, y) => veces(x) - veces(y))[0][1];
     datos.cats.splice(base, 0, { id: nuevoId(), n, col, ing: s.ing, ic: dibujoElegido });
   }
   $('hojaCat').close(); pon({ aviso: catAbierta ? 'Categoría cambiada' : `«${n}» añadida` });
@@ -407,7 +408,7 @@ function borraCat(id) {
   pintaDestino(); $('hojaBorrar').showModal(); $('hbTitulo').focus({ preventScroll: true });
 }
 function pintaDestino() {
-  $('hbCats').innerHTML = catsDe(s.ing).filter((c) => c.id !== borrando).map((c) => `<button type="button" data-c="${c.id}" aria-pressed="${c.id === destino}">${dibujo(c.ic, 38)}${esc(c.n)}</button>`).join('');
+  $('hbCats').innerHTML = catsDe(s.ing).filter((c) => c.id !== borrando).map((c) => `<button type="button" data-c="${c.id}"${palo(c)} aria-pressed="${c.id === destino}">${dibujo(c.ic, 38)}${esc(c.n)}</button>`).join('');
   const b = $('hojaBorrar').querySelector('.fuerte');
   b.disabled = !destino; b.textContent = destino ? `Pasar a «${nombre(destino)}» y borrar` : 'Elige una categoría';
 }
@@ -684,7 +685,7 @@ async function vuelveDeGoogle() {
 const debeElegir = () => !ajustes.elegidas && !hayAlgo() && canon(datos) === canon(vacios());
 let elegidas = new Set(MARCADAS);
 function pintaElige() {
-  $('eligeCats').innerHTML = CATALOGO.map(([grupo, l]) => `<h2>${grupo}</h2><div class="rejilla">${l.map(([id, n, , ic]) => `<button type="button" class="tarjeta" data-c="${id}" aria-pressed="${elegidas.has(id)}">${dibujo(ic || id, 40)}${n}<svg class="ok" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#6a50c4"/><path d="M7 12.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('')}</div>`).join('');
+  $('eligeCats').innerHTML = CATALOGO.map(([grupo, l]) => `<h2>${grupo}</h2><div class="rejilla">${l.map(([id, n, , ic]) => `<button type="button" class="tarjeta" data-c="${id}"${palo({ id })} aria-pressed="${elegidas.has(id)}">${dibujo(ic || id, 40)}${n}<svg class="ok" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#6a50c4"/><path d="M7 12.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('')}</div>`).join('');
   cuentaElige();
 }
 function cuentaElige() {
@@ -712,8 +713,28 @@ $('elige').onclick = (e) => {
 
 /* ---------- Arranque ---------- */
 const enIcono = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-$('poner').hidden = PRUEBA || enIcono || !esIphone;      // en Safari los datos van aparte de los del icono
+const UA = navigator.userAgent;
+const esIphone = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), esAndroid = /Android/.test(UA);
+// el navegador que llevan dentro Instagram y compañía no deja poner nada en la pantalla de inicio
+const dentroDeOtra = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|BytedanceWebview|TikTok|Snapchat|LinkedInApp|WhatsApp|Twitter|Line\/|MicroMessenger|GSA\//i.test(UA) || (/iPhone|iPad|iPod/.test(UA) && !/Safari\//.test(UA)) || /; wv\)/.test(UA);
+let instala = null;               // en Android, el propio navegador puede ponerla con un toque
+function pintaPoner() {
+  const movil = esIphone ? 'iPhone' : 'móvil', nav = esIphone ? 'Safari' : 'Chrome';
+  $('ponerTitulo').textContent = dentroDeOtra ? `Ábrela en ${nav}` : `Pon Tique en tu ${movil}`;
+  $('ponerTexto').textContent = dentroDeOtra ? 'Desde aquí no se puede poner en tu pantalla de inicio. Es un momento.' : 'Así la tienes siempre a mano, como cualquier app. Es gratis.';
+  for (const l of $('poner').querySelectorAll('ol')) l.hidden = l.dataset.para !== (dentroDeOtra ? 'dentro' : esIphone ? 'iphone' : instala ? '' : 'android');
+  for (const n of $('poner').querySelectorAll('[data-nav]')) n.textContent = nav;
+  $('instalar').hidden = dentroDeOtra || !instala;
+  $('copiaEnlace').hidden = !dentroDeOtra;
+  $('sinPoner').hidden = !hayAlgo();   // solo si ya tenía cosas apuntadas aquí
+}
+addEventListener('beforeinstallprompt', (e) => { if (!esAndroid) return; e.preventDefault(); instala = e; pintaPoner(); });
+addEventListener('appinstalled', () => { instala = null; pintaPoner(); $('ponerTitulo').textContent = '¡Ya la tienes!'; $('ponerTexto').textContent = 'Cierra esto y ábrela desde su icono.'; for (const l of $('poner').querySelectorAll('ol')) l.hidden = true; });
+$('instalar').onclick = async () => { const e = instala; instala = null; if (e) { e.prompt(); await e.userChoice.catch(() => {}); } if ($('ponerTitulo').textContent[0] !== '¡') pintaPoner(); };
+$('copiaEnlace').onclick = async () => {
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); $('copiaEnlace').textContent = '¡Copiado!'; } catch { $('copiaEnlace').textContent = url.replace('https://', ''); }
+};
 $('sinPoner').onclick = () => { $('poner').hidden = true; muestraElige(); };
 // Si está abierta dos veces, la otra se entera; y al volver otro día se pone en la fecha buena
 addEventListener('storage', (e) => { if (e.key === K.datos || e.key === K.ajustes) { antes = null; carga(); pinta(); } });
@@ -728,6 +749,9 @@ document.addEventListener('visibilitychange', () => {
 });
 carga();
 pinta();
+// en el móvil hay que abrirla desde su icono; en el ordenador, no hace falta
+$('poner').hidden = PRUEBA || enIcono || !(esIphone || esAndroid) || !!nube.sesion() || location.hash.includes('state=');
+pintaPoner();
 $('hola').hidden = !(!PRUEBA && nube.activa && !nube.sesion() && !ajustes.hola && !hayAlgo() && $('poner').hidden && !location.hash.includes('state='));
 $('hola').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;

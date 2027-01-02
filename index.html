@@ -75,7 +75,7 @@
 <svg class="cara" viewBox="0 0 98 90" aria-hidden="true"><g id="ojos" fill="#43336b"><circle cx="34" cy="40" r="5.5"/><circle cx="66" cy="40" r="5.5"/></g><g id="contento" fill="none" stroke="#43336b" stroke-width="4" stroke-linecap="round"><path d="M27 42q7-10 14 0M59 42q7-10 14 0"/></g><path d="M40 49q10 12 20 0" fill="none" stroke="#43336b" stroke-width="4" stroke-linecap="round"/><ellipse cx="24" cy="52" rx="7" ry="4.5" fill="#ffc9d3"/><ellipse cx="76" cy="52" rx="7" ry="4.5" fill="#ffc9d3"/></svg>
 <div class="dice"><div><div class="pregunta"><h1 id="titulo" role="status">¿Cuánto ha sido?</h1><button type="button" id="tipo" aria-pressed="false">Ingreso</button></div><button type="button" id="importe" aria-controls="teclas" aria-expanded="true">0 €</button></div><button type="button" id="deshacer">Deshacer</button></div></div>
 <div class="medio"><div id="cats" class="rejilla"></div></div>
-<div class="pie"><div class="fila"><input id="comentario" type="text" aria-label="Comentario opcional" placeholder="&quot;Comentario opcional&quot;" maxlength="60" autocomplete="off" enterkeyhint="done"><label class="fecha"><span id="cuando">Hoy</span><input id="fecha" type="date" aria-label="Fecha"></label></div>
+<div class="pie"><div class="fila"><button type="button" id="abreComentario">Comentario opcional</button><input id="comentario" hidden type="text" aria-label="Comentario opcional" placeholder="Comentario opcional" maxlength="60" autocomplete="off" enterkeyhint="done"><label class="fecha"><span id="cuando">Hoy</span><input id="fecha" type="date" aria-label="Fecha"></label></div>
 <div class="fila cada" id="cada" hidden><div class="partes" role="group" aria-label="Cada cuánto se repite"><button type="button" data-cada="1">Cada mes</button><button type="button" data-cada="3">3 meses</button><button type="button" data-cada="12">Cada año</button></div></div>
 <div class="fila"><button type="button" id="repite" role="switch" aria-checked="false"><i></i>Se repite</button><button type="button" id="aceptar" class="fuerte">Aceptar</button></div>
 <div id="teclas" class="rejilla"></div></div>
@@ -93,9 +93,9 @@
 </section>
 <section id="elige" class="poner" aria-labelledby="eligeTitulo" hidden>
 <h1 id="eligeTitulo" tabindex="-1">¿Qué categorías encajan más contigo?</h1>
-<p>Toca las que vayan contigo. Después podrás añadir más, cambiarlas o crear las tuyas.</p>
+<p id="eligeTexto">Toca las que vayan contigo. Después podrás añadir más, cambiarlas o crear las tuyas.</p>
 <div id="eligeCats"></div>
-<div class="abajo"><button type="button" class="fuerte"></button></div>
+<div class="abajo"><button type="button" class="fuerte"></button><button type="button" class="enlace" data-dejalo hidden>Dejarlo como está</button></div>
 </section>
 <section id="espera" class="poner" role="status" hidden>
 <img src="icono-192.png" alt="">

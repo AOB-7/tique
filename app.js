@@ -127,7 +127,7 @@ const dibujo = (d, z, extra = '') => `<svg width="${z}" height="${z}" viewBox="0
 const icono = (c, z, extra) => dibujo(cat(c).ic, z, extra);
 const flecha = (d) => `<svg class="linea" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const limpio = () => ({ cat: '', amt: '', nota: '', rep: false, cada: 1, ing: false, fecha: '' });
-let s = { vista: 'apuntar', teclas: true, ...limpio(), msg: '', hecho: false, ver: 'mes', mes: mesDe(hoy()), ano: hoy().slice(0, 4), sector: '', aviso: '' };
+let s = { vista: 'apuntar', teclas: true, escribe: false, ...limpio(), msg: '', hecho: false, ver: 'mes', mes: mesDe(hoy()), ano: hoy().slice(0, 4), sector: '', aviso: '' };
 let antes = null;                 // copia para «Deshacer»
 const guardaAntes = () => { antes = JSON.stringify(datos); sucio = true; };
 
@@ -144,10 +144,18 @@ const conAno = (m) => nomMes(m) + (m.slice(0, 4) === hoy().slice(0, 4) ? '' : ' 
 const fechaLarga = (f) => +f.slice(8) + ' de ' + conAno(mesDe(f));
 const textoFecha = (f) => !f || f === hoy() ? 'Hoy' : f === ayer() ? 'Ayer' : +f.slice(8) + ' ' + nomMes(mesDe(f)).slice(0, 3);
 
+// las casillas crecen hasta llenar el sitio que haya, para que no quede un hueco debajo
+function ajustaCasillas() {
+  const caja = $('cats'), min = innerHeight <= 700 ? 64 : 74, filas = Math.ceil(caja.children.length / 3);
+  const hueco = innerHeight <= 560 ? 0 : caja.clientHeight - 20 - 8 * (filas - 1);
+  caja.style.setProperty('--fila', Math.max(min, Math.min(112, Math.floor(hueco / filas))) + 'px');
+}
+addEventListener('resize', () => { if (s.vista === 'apuntar') ajustaCasillas(); });
 function pintaApuntar() {
   ponCats();
   $('titulo').textContent = s.hecho ? '¡Apuntado!\n' + s.msg : s.msg || (s.ing ? '¿Cuánto entra?' : '¿Cuánto ha sido?');
-  $('importe').textContent = (s.amt || '0') + ' €';
+  $('importe').innerHTML = esc(s.amt || '0') + '<i></i> €'; $('importe').classList.toggle('largo', s.amt.length > 6);
+  $('aceptar').classList.toggle('luego', !leeImporte(s.amt) && !s.hecho);
   $('teclas').hidden = !s.teclas; $('importe').setAttribute('aria-expanded', s.teclas);
   $('importe').hidden = $('tipo').hidden = s.hecho;
   $('deshacer').hidden = !s.hecho;
@@ -158,7 +166,10 @@ function pintaApuntar() {
   for (const b of $('cada').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.cada === s.cada);
   for (const b of $('cats').querySelectorAll('[data-c]')) b.setAttribute('aria-pressed', b.dataset.c === s.cat);
   if ($('comentario').value !== s.nota) $('comentario').value = s.nota;
+  $('comentario').hidden = !s.escribe; $('abreComentario').hidden = s.escribe;
+  $('abreComentario').textContent = s.nota.trim() || 'Comentario opcional'; $('abreComentario').classList.toggle('puesto', !!s.nota.trim());
   $('cuando').textContent = textoFecha(s.fecha);
+  ajustaCasillas();
   $('fecha').max = s.rep ? dentroDeUnAno() : hoy(); $('fecha').value = s.fecha || hoy();
 }
 
@@ -254,7 +265,37 @@ $('teclas').onclick = (e) => { const b = e.target.closest('button'); if (b) tecl
 $('cats').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if ('editar' in b.dataset) { pon({ vista: 'categorias', msg: '', hecho: false }); $('categorias').scrollTop = 0; } else pon({ cat: s.cat === b.dataset.c ? '' : b.dataset.c, msg: '', hecho: false, teclas: !leeImporte(s.amt) }); };
 // el teclado está abierto al entrar; se esconde al elegir categoría y vuelve al tocar el importe
 document.querySelector('.tique').onclick = (e) => { if (!e.target.closest('#tipo,#deshacer')) pon(s.hecho ? { msg: '', hecho: false, teclas: true } : { teclas: !s.teclas }); };
-$('comentario').onfocus = () => pon({ teclas: false });
+// primero el importe: sin él, el comentario lleva a los números, igual que tocar el importe
+function pideImporte() {
+  pon({ msg: 'Dime antes cuánto', hecho: false, teclas: true });
+  const i = $('importe'); i.classList.remove('mira'); void i.offsetWidth; i.classList.add('mira');
+}
+$('abreComentario').onclick = () => {
+  if (!leeImporte(s.amt)) { pideImporte(); return; }
+  pon({ escribe: true, teclas: false, msg: '' });
+  hazSitio();
+  const c = $('comentario'); c.focus({ preventScroll: true }); c.setSelectionRange(c.value.length, c.value.length);
+};
+// El iPhone sube toda la pantalla si el teclado va a tapar lo que escribes. Para que no lo haga, la pantalla
+// se encoge antes de que salga, y luego se ajusta a lo que ocupa de verdad: el importe no se mueve.
+const vv = window.visualViewport;
+let altoTeclado = 0, plazo = 0;
+function encoge(alto, top = 0) { const a = $('app'); a.classList.toggle('tecleando', !!alto); a.style.height = alto ? alto + 'px' : ''; a.style.top = top ? top + 'px' : ''; ajustaCasillas(); }
+function hazSitio() {
+  if (!vv || !matchMedia('(pointer:coarse)').matches) return;
+  encoge(innerHeight - (altoTeclado || Math.round(innerHeight * .48)));
+  clearTimeout(plazo); plazo = setTimeout(() => { if (innerHeight - vv.height < 120) encoge(0); }, 900);   // teclado externo: no sale nada
+}
+function encaja() {
+  if (!s.escribe) return;
+  const tapa = innerHeight - vv.height;
+  if (tapa < 120 || vv.scale > 1.05) return;
+  altoTeclado = tapa; scrollTo(0, 0); encoge(vv.height, vv.offsetTop);
+}
+if (vv) { vv.addEventListener('resize', encaja); vv.addEventListener('scroll', encaja); }
+// al tocar otra cosa se guarda lo escrito y se esconde el teclado, sin que el toque se pierda
+$('apuntar').addEventListener('mousedown', (e) => { if (s.escribe && !e.target.closest('#comentario')) e.preventDefault(); });
+$('apuntar').addEventListener('click', (e) => { if (s.escribe && !e.target.closest('#comentario,#abreComentario')) $('comentario').blur(); }, true);
 $('tipo').onclick = () => { pon({ ing: !s.ing, cat: '', msg: '' }); $('cats').scrollTop = 0; };
 $('comentario').oninput = (e) => { s.nota = e.target.value; };
 $('comentario').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
@@ -262,11 +303,12 @@ $('fecha').onclick = (e) => { try { e.target.showPicker(); } catch { /* el iPhon
 $('fecha').onchange = (e) => { const f = e.target.value; pon({ fecha: f && (s.rep ? f !== hoy() && f <= dentroDeUnAno() : f < hoy()) ? f : '' }); };
 $('repite').onclick = () => pon({ rep: !s.rep, cada: 1, msg: '', hecho: false, fecha: s.rep && s.fecha > hoy() ? '' : s.fecha });
 $('cada').onclick = (e) => { const b = e.target.closest('button'); if (b) pon({ cada: +b.dataset.cada }); };
-for (const id of ['comentario', 'fecha']) $(id).addEventListener('blur', () => scrollTo(0, 0));
+$('fecha').addEventListener('blur', () => scrollTo(0, 0));
+$('comentario').addEventListener('blur', () => { clearTimeout(plazo); encoge(0); scrollTo(0, 0); if (s.escribe) pon({ escribe: false }); });
 $('deshacer').onclick = deshaz;
 $('aceptar').onclick = () => {
   const c = leeImporte(s.amt), cat = s.cat || (s.ing ? 'otrosing' : 'otros'), fecha = s.fecha || hoy(), nota = s.nota.trim();
-  if (!c) { pon({ msg: 'Dime antes cuánto', hecho: false, teclas: true }); return; }
+  if (!c) { pideImporte(); return; }
   guardaAntes();
   if (s.rep) datos.fijos.push({ id: nuevoId(), hasta: null, exc: {}, v: [{ desde: mesDe(fecha), ancla: mesDe(fecha), cada: s.cada, c, cat, nota, dia: +fecha.slice(8) }] });
   else datos.movs.unshift({ id: nuevoId(), fecha, cat, c, nota });
@@ -280,6 +322,7 @@ function pintaCategorias() {
   $('categorias').innerHTML = `<div class="cabeza"><h1>${s.ing ? 'Ingresos' : 'Categorías'}</h1><button type="button" class="fuerte" data-listo>Listo</button></div>
     <p class="pista" style="text-align:left">Mantén pulsada una y arrástrala para moverla.<br>Tócala para cambiar el nombre o el dibujo.</p>
     <div id="ordenar" class="rejilla">${catsDe(s.ing).map((c) => `<div class="tarjeta" role="button" tabindex="0" data-c="${c.id}"${palo(c)} aria-label="Cambiar ${esc(c.n)}">${dibujo(c.ic, 40)}${esc(c.n)}${esBase(c.id) ? '' : `<button type="button" class="quitar" data-quita="${c.id}" aria-label="Borrar ${esc(c.n)}"><span>${CRUZ}</span></button>`}</div>`).join('')}<div class="tarjeta nueva" role="button" tabindex="0" data-nueva>${'<svg class="linea" width="34" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'}Nueva</div></div>
+    ${!s.ing && CATALOGO.some(([, l]) => l.some(([id]) => !datos.cats.some((c) => c.id === id))) ? '<button type="button" class="otro" data-mascats>Ver más categorías</button>' : ''}
     <p class="nota">«${esc(nombre(s.ing ? 'otrosing' : 'otros'))}» no se puede borrar: ahí va lo que apuntas sin categoría.</p>`;
 }
 function guardaOrden(ids) {
@@ -342,6 +385,7 @@ $('categorias').onclick = (e) => {
   if (t.closest('[data-listo]')) { pon({ vista: 'apuntar', aviso: '', cat: datos.cats.some((c) => c.id === s.cat) ? s.cat : '' }); $('cats').scrollTop = 0; }
   else if (t.closest('.quitar')) borraCat(t.closest('.quitar').dataset.quita);
   else if (t.closest('[data-nueva]')) abreCat('');
+  else if (t.closest('[data-mascats]')) { anadiendo = true; elegidas = new Set(); pintaElige(); $('elige').hidden = false; $('elige').scrollTop = 0; }
   else if (t.closest('.tarjeta')) abreCat(t.closest('.tarjeta').dataset.c);
 };
 $('categorias').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tarjeta')) { e.preventDefault(); e.target.click(); } };
@@ -637,7 +681,7 @@ async function sincroniza() {
         datos = JSON.parse(nuevo); antes = null; s.aviso = '';
         if (!escribe(K.datos, enTexto())) { carga(); throw new Error('sin sitio'); }
         if (!datos.cats.some((x) => x.id === s.cat)) s.cat = '';
-        if (!debeElegir()) $('elige').hidden = true;
+        if (!debeElegir() && !anadiendo && !$('elige').hidden) { $('elige').hidden = true; informa('He encontrado tu copia. Ya lo tienes todo.'); }
         pinta();
       }
       try { if (nuevo !== sy) await nube.sube(JSON.stringify({ app: 'tique', version: 1, guardado: new Date().toISOString(), datos: JSON.parse(nuevo) }), lejos?.marca); } catch (e) {
@@ -652,7 +696,7 @@ async function sincroniza() {
     if (fin === 'caducada') { nube.salir(); ajustes.luego = ''; guardaAjustes(); }
   }
   subiendo = false; ponNube(fin);
-  if (!fin && !otraVez) muestraElige();
+  $('espera').hidden = true; muestraElige();
   $('punto').hidden = !tocaCopia();
   if (otraVez) { otraVez = false; prontoSube(3000); } else if (fin === 'otro' || fin === 'cambio') prontoSube(60000);
 }
@@ -670,31 +714,37 @@ async function vuelveDeGoogle() {
     if (nube.aMedias()) pon({ vista: 'misdatos' }); else muestraElige();
   }; return; }
   if (v?.sigue) return;              // va a la segunda pregunta
-  $('espera').hidden = true;
-  if (!v || v.cancelado) { muestraElige(); return; }
-  if (ajustes.uid && ajustes.uid !== v.uid && hayAlgo()) { informa('En este móvil hay gastos de otra cuenta. Entra con la misma de antes.'); return; }
+  if (!v || v.cancelado) { $('espera').hidden = true; muestraElige(); return; }
+  if (ajustes.uid && ajustes.uid !== v.uid && hayAlgo()) { $('espera').hidden = true; informa('En este móvil hay gastos de otra cuenta. Entra con la misma de antes.'); return; }
   if (ajustes.uid !== v.uid) { try { localStorage.removeItem(K.base); } catch { /* no pasa nada */ } }
   nube.guardaSesion(v);
   ajustes.uid = v.uid; ajustes.hola = true; ajustes.luego = ''; guardaAjustes();
   $('hola').hidden = true;
-  await sincroniza();
+  esperaCopia();
+  await sincroniza();                // «Un segundo…» sigue puesto hasta saber si la cuenta ya trae algo
+  $('espera').hidden = true;
   if (!nubeEstado) informa('Ya está. Todo se guarda solo en tu cuenta.');
 }
 
 /* ---------- Elegir categorías la primera vez ---------- */
 const debeElegir = () => !ajustes.elegidas && !hayAlgo() && canon(datos) === canon(vacios());
-let elegidas = new Set(MARCADAS);
+// mientras se mira si la cuenta ya trae algo; con muy mala conexión no se espera para siempre
+function esperaCopia() { $('espera').hidden = false; setTimeout(() => { if (!$('espera').hidden) { $('espera').hidden = true; muestraElige(); } }, 8000); }
+let elegidas = new Set(MARCADAS), anadiendo = false;   // anadiendo: abierta desde «Editar», solo enseña las que aún no tienes
 function pintaElige() {
-  $('eligeCats').innerHTML = CATALOGO.map(([grupo, l]) => `<h2>${grupo}</h2><div class="rejilla">${l.map(([id, n, , ic]) => `<button type="button" class="tarjeta" data-c="${id}"${palo({ id })} aria-pressed="${elegidas.has(id)}">${dibujo(ic || id, 40)}${n}<svg class="ok" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#6a50c4"/><path d="M7 12.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('')}</div>`).join('');
+  $('eligeTitulo').textContent = anadiendo ? '¿Cuáles quieres añadir?' : '¿Qué categorías encajan más contigo?';
+  $('eligeTexto').textContent = anadiendo ? 'Las que ya tienes no se tocan.' : 'Toca las que vayan contigo. Después podrás añadir más, cambiarlas o crear las tuyas.';
+  $('elige').querySelector('[data-dejalo]').hidden = !anadiendo;
+  $('eligeCats').innerHTML = CATALOGO.map(([g, l]) => [g, anadiendo ? l.filter(([id]) => !datos.cats.some((c) => c.id === id)) : l]).filter(([, l]) => l.length).map(([grupo, l]) => `<h2>${grupo}</h2><div class="rejilla">${l.map(([id, n, , ic]) => `<button type="button" class="tarjeta" data-c="${id}"${palo({ id })} aria-pressed="${elegidas.has(id)}">${dibujo(ic || id, 40)}${n}<svg class="ok" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#6a50c4"/><path d="M7 12.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('')}</div>`).join('');
   cuentaElige();
 }
 function cuentaElige() {
   const b = $('elige').querySelector('.fuerte'), n = elegidas.size;
-  b.disabled = !n; b.textContent = n ? `Empezar con ${n}` : 'Elige al menos una';
+  b.disabled = !n; b.textContent = !n ? 'Elige al menos una' : anadiendo ? `Añadir ${n}` : `Empezar con ${n}`;
 }
 function muestraElige() {
-  if (!debeElegir() || !$('elige').hidden || !$('hola').hidden || !$('poner').hidden || ocupado() || s.amt) return;
-  pintaElige(); $('elige').hidden = false; $('elige').scrollTop = 0; $('eligeTitulo').focus({ preventScroll: true });
+  if (!debeElegir() || !$('elige').hidden || !$('hola').hidden || !$('poner').hidden || !$('espera').hidden || ocupado()) return;
+  anadiendo = false; elegidas = new Set(MARCADAS); pintaElige(); $('elige').hidden = false; $('elige').scrollTop = 0; $('eligeTitulo').focus({ preventScroll: true });
 }
 $('elige').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -702,9 +752,16 @@ $('elige').onclick = (e) => {
     elegidas.has(b.dataset.c) ? elegidas.delete(b.dataset.c) : elegidas.add(b.dataset.c);
     b.setAttribute('aria-pressed', elegidas.has(b.dataset.c)); cuentaElige(); return;
   }
+  if ('dejalo' in b.dataset) { $('elige').hidden = true; anadiendo = false; return; }
+  const nuevas = CATALOGO.flatMap(([, l]) => l).filter(([id]) => elegidas.has(id)).map(([id, n, col, ic]) => ({ id, n, col, ing: false, ic: ic || id }));
+  if (anadiendo && nuevas.length) {
+    guardaAntes(); anadiendo = false; $('elige').hidden = true;
+    datos.cats.splice(datos.cats.findIndex((c) => c.id === 'otros'), 0, ...nuevas.filter((c) => !datos.cats.some((x) => x.id === c.id)));
+    pon({ aviso: nuevas.length === 1 ? `«${nuevas[0].n}» añadida` : `${nuevas.length} categorías añadidas` }); return;
+  }
   if (!elegidas.size || !debeElegir()) return;
   guardaAntes();
-  datos.cats = [...CATALOGO.flatMap(([, l]) => l).filter(([id]) => elegidas.has(id)).map(([id, n, col, ic]) => ({ id, n, col, ing: false, ic: ic || id })), ...datos.cats.filter((c) => c.ing || c.id === 'otros')];
+  datos.cats = [...nuevas, ...datos.cats.filter((c) => c.ing || c.id === 'otros')];
   $('elige').hidden = true;
   pon({ vista: 'apuntar', cat: '', aviso: '' });
   antes = null;
@@ -758,14 +815,14 @@ $('hola').onclick = (e) => {
   if ('entrar' in b.dataset) nube.entrar();
   else { $('hola').hidden = true; ajustes.hola = true; guardaAjustes(); muestraElige(); }
 };
-if (!PRUEBA && nube.activa) { if (location.hash.includes('state=')) vuelveDeGoogle(); else sincroniza(); }
+if (!PRUEBA && nube.activa) { if (location.hash.includes('state=')) vuelveDeGoogle(); else { if (nube.sesion() && debeElegir()) esperaCopia(); sincroniza(); } }
 if (PRUEBA || (!nube.sesion() && !location.hash.includes('state='))) muestraElige();
 if (avisoInicial) informa(avisoInicial);
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // Si llega una versión nueva y no hay nada a medias, se pone sola
   const habia = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !s.amt && !s.nota && !ocupado() && !subiendo && !location.hash) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && $('elige').hidden && $('espera').hidden && !s.amt && !s.nota && !ocupado() && !subiendo && !location.hash) location.reload(); });
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 }

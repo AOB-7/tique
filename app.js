@@ -128,7 +128,7 @@ const dibujo = (d, z, extra = '') => `<svg width="${z}" height="${z}" viewBox="0
 const icono = (c, z, extra) => dibujo(cat(c).ic, z, extra);
 const flecha = (d) => `<svg class="linea" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const limpio = () => ({ cat: '', amt: '', nota: '', rep: false, cada: 1, ing: false, fecha: '' });
-let s = { vista: 'apuntar', ...limpio(), msg: '', hecho: false, ver: 'mes', mes: mesDe(hoy()), ano: hoy().slice(0, 4), sector: '', aviso: '' };
+let s = { vista: 'apuntar', teclas: true, ...limpio(), msg: '', hecho: false, ver: 'mes', mes: mesDe(hoy()), ano: hoy().slice(0, 4), sector: '', aviso: '' };
 let antes = null;                 // copia para «Deshacer»
 const guardaAntes = () => { antes = JSON.stringify(datos); sucio = true; };
 
@@ -149,6 +149,7 @@ function pintaApuntar() {
   ponCats();
   $('titulo').textContent = s.hecho ? '¡Apuntado!\n' + s.msg : s.msg || (s.ing ? '¿Cuánto entra?' : '¿Cuánto ha sido?');
   $('importe').textContent = (s.amt || '0') + ' €';
+  $('teclas').hidden = !s.teclas; $('importe').setAttribute('aria-expanded', s.teclas);
   $('importe').hidden = $('tipo').hidden = s.hecho;
   $('deshacer').hidden = !s.hecho;
   $('ojos').style.display = s.hecho ? 'none' : ''; $('contento').style.display = s.hecho ? '' : 'none';
@@ -251,7 +252,10 @@ function tecla(k) {
 }
 $('teclas').innerHTML = [...'123456789,0←'].map((k) => `<button type="button" data-k="${k}"${k === '←' ? ' aria-label="Borrar"' : k === ',' ? ' aria-label="Coma"' : ''}>${k}</button>`).join('');
 $('teclas').onclick = (e) => { const b = e.target.closest('button'); if (b) tecla(b.dataset.k); };
-$('cats').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if ('editar' in b.dataset) { pon({ vista: 'categorias', msg: '', hecho: false }); $('categorias').scrollTop = 0; } else pon({ cat: s.cat === b.dataset.c ? '' : b.dataset.c, msg: '', hecho: false }); };
+$('cats').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if ('editar' in b.dataset) { pon({ vista: 'categorias', msg: '', hecho: false }); $('categorias').scrollTop = 0; } else pon({ cat: s.cat === b.dataset.c ? '' : b.dataset.c, msg: '', hecho: false, teclas: !leeImporte(s.amt) }); };
+// el teclado está abierto al entrar; se esconde al elegir categoría y vuelve al tocar el importe
+document.querySelector('.tique').onclick = (e) => { if (!e.target.closest('#tipo,#deshacer')) pon(s.hecho ? { msg: '', hecho: false, teclas: true } : { teclas: !s.teclas }); };
+$('comentario').onfocus = () => pon({ teclas: false });
 $('tipo').onclick = () => { pon({ ing: !s.ing, cat: '', msg: '' }); $('cats').scrollTop = 0; };
 $('comentario').oninput = (e) => { s.nota = e.target.value; };
 $('comentario').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
@@ -263,11 +267,11 @@ for (const id of ['comentario', 'fecha']) $(id).addEventListener('blur', () => s
 $('deshacer').onclick = deshaz;
 $('aceptar').onclick = () => {
   const c = leeImporte(s.amt), cat = s.cat || (s.ing ? 'otrosing' : 'otros'), fecha = s.fecha || hoy(), nota = s.nota.trim();
-  if (!c) { pon({ msg: 'Dime antes cuánto', hecho: false }); return; }
+  if (!c) { pon({ msg: 'Dime antes cuánto', hecho: false, teclas: true }); return; }
   guardaAntes();
   if (s.rep) datos.fijos.push({ id: nuevoId(), hasta: null, exc: {}, v: [{ desde: mesDe(fecha), ancla: mesDe(fecha), cada: s.cada, c, cat, nota, dia: +fecha.slice(8) }] });
   else datos.movs.unshift({ id: nuevoId(), fecha, cat, c, nota });
-  pon({ ...limpio(), hecho: true, msg: eur(c) + (fecha > hoy() ? ' para el ' + fechaLarga(fecha) : ' en ' + nombre(cat)) });
+  pon({ ...limpio(), teclas: true, hecho: true, msg: eur(c) + (fecha > hoy() ? ' para el ' + fechaLarga(fecha) : ' en ' + nombre(cat)) });
   $('cats').scrollTop = 0; $('cats').parentNode.scrollTop = 0;
 };
 
@@ -431,7 +435,7 @@ $('mes').onkeydown = (e) => {
 
 /* ---------- Fijos ---------- */
 $('fijos').onclick = (e) => {
-  if (e.target.closest('[data-otro]')) { pon({ vista: 'apuntar', ...limpio(), rep: true, msg: '', hecho: false, aviso: '' }); return; }
+  if (e.target.closest('[data-otro]')) { pon({ vista: 'apuntar', ...limpio(), teclas: true, rep: true, msg: '', hecho: false, aviso: '' }); return; }
   const b = e.target.closest('[data-i]');
   if (b) abre(listaFijos[+b.dataset.i], true);
 };
